@@ -1,5 +1,15 @@
 package io.github.thewh1teagle.blip.ui
 
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import android.text.format.DateFormat
 import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -177,14 +187,13 @@ private fun Answers(m: Message, activity: CardActivity, sending: Boolean) {
         if (ask.multi) CheckRow(activity.choiceLabel(choice), choice in checked) { on -> checked = ask.buttons.filter { if (it == choice) on else it in checked } }
         else activity.choiceLabel(choice).let { label -> ChoiceButton(label, enabled = !sending, icon = lock) { activity.submit(m, label, Reply(listOf(choice))) } }
     }
-    if (ask.free) FreeAnswer(activity, text, { text = it }, voice) { voice = it }
-
     val free = text.isNotBlank() || voice != null
-    val sendLabel = stringResource(R.string.send)
-    if (ask.free || ask.multi) MainButton(sendLabel, enabled = !sending && (free || checked.isNotEmpty()), icon = lock) {
+    val send = {
         val label = (checked.map(activity::choiceLabel) + listOfNotNull(text.trim().ifEmpty { null })).joinToString(", ").ifEmpty { activity.getString(R.string.voice_reply) }
         activity.submit(m, label, if (free) ask.freeReply(text.trim(), checked) else Reply(checked), voice)
     }
+    if (ask.free) FreeAnswer(activity, text, { text = it }, { if (!sending && text.isNotBlank()) send() }, voice) { voice = it }
+    if (ask.free || ask.multi) MainButton(stringResource(R.string.send), enabled = !sending && (free || checked.isNotEmpty()), icon = lock, onClick = send)
     if (ask.multi && !free && checked.isEmpty()) {
         val none = stringResource(R.string.none_of_these)
         QuietButton(none, Modifier.fillMaxWidth()) { activity.submit(m, none, Reply(emptyList())) }
@@ -206,7 +215,7 @@ private fun CheckRow(text: String, on: Boolean, onChange: (Boolean) -> Unit) = R
 }
 
 @Composable
-private fun FreeAnswer(activity: CardActivity, text: String, onText: (String) -> Unit, voice: Recording?, onVoice: (Recording?) -> Unit) {
+private fun FreeAnswer(activity: CardActivity, text: String, onText: (String) -> Unit, onSend: () -> Unit, voice: Recording?, onVoice: (Recording?) -> Unit) {
     var startedAt by remember { mutableLongStateOf(0L) }
     var seconds by remember { mutableLongStateOf(0L) }
     var refused by remember { mutableStateOf(false) }
@@ -239,7 +248,13 @@ private fun FreeAnswer(activity: CardActivity, text: String, onText: (String) ->
             activity.app.player.toggle(voice.ref.blob, voice.file)
         }
         else -> OutlinedTextField(
-            text, onText, Modifier.fillMaxWidth(), placeholder = { Text(stringResource(R.string.reply_hint)) }, shape = MaterialTheme.shapes.medium, maxLines = 6,
+            text, onText,
+            Modifier.fillMaxWidth().onPreviewKeyEvent { key -> // a real keyboard: Enter sends, Shift+Enter makes a new line
+                (key.key == Key.Enter && !key.isShiftPressed).also { if (it && key.type == KeyEventType.KeyDown) onSend() }
+            },
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
+            keyboardActions = KeyboardActions(onSend = { onSend() }),
+            placeholder = { Text(stringResource(R.string.reply_hint)) }, shape = MaterialTheme.shapes.medium, maxLines = 6,
             textStyle = MaterialTheme.typography.bodyLarge,
             trailingIcon = if (text.isNotEmpty()) null else {
                 { IconButton({ permission.launch(CardActivity.MICROPHONE) }) { Icon(painterResource(R.drawable.ic_mic), stringResource(R.string.record)) } }
