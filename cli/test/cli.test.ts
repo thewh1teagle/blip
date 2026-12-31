@@ -84,6 +84,11 @@ test("--open takes up to three links, with or without a label", async () => {
   assert.equal(first.open, "https://a.example/x?y=1");
   assert.deepEqual([second.links, second.open], [undefined, undefined]);
 
+  assert.equal((await run(w, ["Done", "--open", "https://a.example/x|y?z=[1]&w=%20#a", "--open", "https://\u05d0.example/\u05d1"]).done).code, 0);
+  await until(() => w.phone.received.length === 3);
+  const strict = (w.phone.received[2].content.links as { url: string }[]).map((l) => l.url);
+  assert.deepEqual(strict, ["https://a.example/x%7Cy?z=%5B1%5D&w=%20#a", "https://xn--4db.example/%D7%91"]);
+
   const label = "x".repeat(25);
   assert.equal((await run(w, ["Done", "--open", `${label}=https://a.example`]).done).code, 0);
   const bad = ["", "a.example", "=https://a.example", " =https://a.example", `${label}x=https://a.example`, "a\u202eb=https://a.example", "a\nb=https://a.example",

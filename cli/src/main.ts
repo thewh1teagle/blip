@@ -119,7 +119,15 @@ function link(value: string): Link | undefined {
     return session ? { url: session, label } : undefined;
   }
   if (!/^https?:\/\//i.test(url) || /[\s\p{Cc}]/u.test(url) || !URL.canParse(url)) throw new UsageError("--open needs an http or https address");
-  return { url, label };
+  return { url: strict(url), label };
+}
+
+/** The same address in the form that every parser takes: a plain host name, and no raw `|`, `[` or quotes after it. */
+function strict(address: string): string {
+  const url = new URL(address);
+  if (/^[\x21-\x7e]+$/.test(address) && !/[|^`{}\\"<>[\]]/.test(address)) return address;
+  const rest = url.pathname + url.search + url.hash;
+  return url.href.slice(0, url.href.length - rest.length) + rest.replace(/[|^`{}\\"<>[\]]/g, encodeURIComponent);
 }
 
 function links(values: string[] = []): Link[] | undefined {
