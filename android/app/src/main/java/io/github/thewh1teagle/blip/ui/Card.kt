@@ -1,5 +1,14 @@
 package io.github.thewh1teagle.blip.ui
 
+import io.github.thewh1teagle.blip.webLinks
+import io.github.thewh1teagle.blip.runsRtl
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.input.key.Key
@@ -77,7 +86,6 @@ import io.github.thewh1teagle.blip.Recording
 import io.github.thewh1teagle.blip.Reply
 import io.github.thewh1teagle.blip.Status
 import io.github.thewh1teagle.blip.app
-import io.github.thewh1teagle.blip.shown
 import io.github.thewh1teagle.blip.choiceLabel
 import io.github.thewh1teagle.blip.decodeImage
 import kotlinx.coroutines.Dispatchers
@@ -97,7 +105,7 @@ fun Card(m: Message, activity: CardActivity, problem: String?, sending: Boolean)
             Header(m, activity)
             // The buttons come after the text, inside the same scroll, so nobody reaches them past a text they have not seen.
             Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 20.dp), Arrangement.spacedBy(12.dp)) {
-                Text(m.ask.shown, Modifier.fillMaxWidth(), style = if (m.ask.text.length < 120) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge)
+                MessageText(m, activity)
                 m.ask.images.forEach { Picture(m, it) }
                 m.ask.audio.forEachIndexed { n, ref -> Sound(m, ref, stringResource(R.string.recording_n, n + 1)) }
                 m.ask.open?.let { link -> ChoiceButton(link, icon = R.drawable.ic_open) { activity.openLink(link) } }
@@ -111,6 +119,29 @@ fun Card(m: Message, activity: CardActivity, problem: String?, sending: Boolean)
             }
         }
     }
+}
+
+/** The whole text. It can be copied exactly as it was sent, so the direction is a style here and not a hidden character. */
+@Composable
+private fun MessageText(m: Message, activity: CardActivity) {
+    val ask = m.ask
+    val style = if (ask.text.length < 120) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge
+    val direction = when (if (ask.confirm) null else runsRtl(ask.text)) {
+        true -> TextDirection.Rtl
+        false -> TextDirection.Ltr
+        null -> TextDirection.Content
+    }
+    // The text of a link is always its real address. A `confirm` question stays plain.
+    val text = remember(ask.text) {
+        buildAnnotatedString {
+            append(ask.text)
+            if (!ask.confirm) for (found in webLinks(ask.text)) {
+                val link = LinkAnnotation.Clickable(found.value, TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline))) { activity.openLink(found.value) }
+                addLink(link, found.range.first, found.range.last + 1)
+            }
+        }
+    }
+    SelectionContainer { Text(text, Modifier.fillMaxWidth(), style = style.copy(textDirection = direction)) }
 }
 
 @Composable

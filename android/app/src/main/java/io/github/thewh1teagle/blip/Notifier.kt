@@ -11,7 +11,9 @@ import android.content.Intent
 import android.content.res.Resources
 import android.graphics.drawable.Icon
 import android.net.Uri
+import android.view.Gravity
 import android.view.View
+import android.widget.RemoteViews
 
 /**
  * Shows messages as notifications. The rules:
@@ -67,10 +69,12 @@ class Notifier(private val app: App) {
         val ask = m.ask
         val channel = if (ask.urgent) URGENT else MESSAGES
         val title = ask.sender ?: m.computer
+        val rtl = runsRtl(ask.text) ?: app.local.isRtl
+        val turned = rtl != (Resources.getSystem().configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL)
         val builder = Notification.Builder(app, channel)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(app.getColor(R.color.brand))
-            .setContentTitle(if (app.local.isRtl) "\u200F$title" else title)
+            .setContentTitle(if (rtl) "\u200F$title" else title)
             .setContentText(ask.shown)
             .setSubText(m.computer.takeIf { it != title })
             .setWhen(m.received).setShowWhen(true)
@@ -102,6 +106,11 @@ class Notifier(private val app: App) {
             if (image != null) Notification.BigPictureStyle().bigPicture(image).setSummaryText(ask.shown) else Notification.BigTextStyle().bigText(ask.shown),
         )
         if (image != null) builder.setLargeIcon(image)
+        if (turned && image == null) {
+            builder.setStyle(Notification.DecoratedCustomViewStyle())
+                .setCustomContentView(turnedText(R.layout.notification_text, title, ask.shown.replace('\n', ' '), rtl))
+                .setCustomBigContentView(turnedText(R.layout.notification_text_big, title, ask.shown, rtl))
+        }
 
         val play = ask.audio.singleOrNull()?.takeIf { app.store.file(m.room, it).exists() }?.let { ref ->
             val playing = app.player.playing.value == ref.blob
@@ -111,8 +120,7 @@ class Notifier(private val app: App) {
         if (ask.isQuestion) {
             builder.setOngoing(false)
             val buttons = listOfNotNull(play) + answers.ifEmpty { listOf(action(null, app.local.getString(if (ask.confirm) R.string.review else R.string.answer), card(m))) }
-            // Android orders the buttons by the language of the phone, which may run the other way than that of the app.
-            val turned = app.local.isRtl != (Resources.getSystem().configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL)
+            // Android orders the buttons by the language of the phone, which may run the other way than the message.
             for (button in if (turned) buttons.reversed() else buttons) builder.addAction(button.build())
         } else {
             builder.setAutoCancel(true)
@@ -123,6 +131,14 @@ class Notifier(private val app: App) {
             }
         }
         return builder.build()
+    }
+
+    /** Android puts all text on the side where the language of the phone starts. Only an own layout can put it on the other side. */
+    private fun turnedText(layout: Int, title: String, text: String, rtl: Boolean) = RemoteViews(app.packageName, layout).apply {
+        for ((id, value) in listOf(R.id.title to (if (rtl) "\u200F" else "\u200E") + title, R.id.text to text)) {
+            setTextViewText(id, value)
+            setInt(id, "setGravity", if (rtl) Gravity.RIGHT else Gravity.LEFT)
+        }
     }
 
     private fun answers(m: Message): List<Notification.Action.Builder> {
