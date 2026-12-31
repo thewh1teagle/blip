@@ -67,6 +67,7 @@ import io.github.thewh1teagle.blip.Recording
 import io.github.thewh1teagle.blip.Reply
 import io.github.thewh1teagle.blip.Status
 import io.github.thewh1teagle.blip.app
+import io.github.thewh1teagle.blip.choiceLabel
 import io.github.thewh1teagle.blip.decodeImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -172,15 +173,15 @@ private fun Answers(m: Message, activity: CardActivity, sending: Boolean) {
 
     if (ask.confirm) Text(stringResource(R.string.confirm_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     for (choice in ask.buttons) {
-        if (ask.multi) CheckRow(choice, choice in checked) { on -> checked = ask.buttons.filter { if (it == choice) on else it in checked } }
-        else ChoiceButton(choice, enabled = !sending, icon = lock) { activity.submit(m, choice, Reply(listOf(choice))) }
+        if (ask.multi) CheckRow(activity.choiceLabel(choice), choice in checked) { on -> checked = ask.buttons.filter { if (it == choice) on else it in checked } }
+        else activity.choiceLabel(choice).let { label -> ChoiceButton(label, enabled = !sending, icon = lock) { activity.submit(m, label, Reply(listOf(choice))) } }
     }
     if (ask.free) FreeAnswer(activity, text, { text = it }, voice) { voice = it }
 
     val free = text.isNotBlank() || voice != null
     val sendLabel = stringResource(R.string.send)
     if (ask.free || ask.multi) MainButton(sendLabel, enabled = !sending && (free || checked.isNotEmpty()), icon = lock) {
-        val label = (checked + listOfNotNull(text.trim().ifEmpty { null })).joinToString(", ").ifEmpty { activity.getString(R.string.voice_reply) }
+        val label = (checked.map(activity::choiceLabel) + listOfNotNull(text.trim().ifEmpty { null })).joinToString(", ").ifEmpty { activity.getString(R.string.voice_reply) }
         activity.submit(m, label, if (free) ask.freeReply(text.trim(), checked) else Reply(checked), voice)
     }
     if (ask.multi && !free && checked.isEmpty()) {

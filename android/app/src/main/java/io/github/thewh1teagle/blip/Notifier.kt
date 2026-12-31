@@ -123,7 +123,7 @@ class Notifier(private val app: App) {
     }
 
     private fun answers(m: Message): List<Notification.Action.Builder> {
-        val choices = m.ask.buttons.map { choice -> action(null, choice, answerIntent(m, m.ask.choices.indexOf(choice))) }
+        val choices = m.ask.buttons.map { choice -> action(null, app.local.choiceLabel(choice), answerIntent(m, m.ask.choices.indexOf(choice))) }
         if (!m.ask.free) return choices
         val label = app.local.getString(if (m.ask.choices.isEmpty()) R.string.reply else R.string.other)
         val input = RemoteInput.Builder(KEY_TEXT).setLabel(app.local.getString(R.string.reply_hint)).build()

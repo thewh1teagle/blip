@@ -130,4 +130,6 @@
     <string name="urgent_dnd">שאלות דחופות במצב \"נא לא להפריע\"</string>
     <string name="urgent_title">ששאלות דחופות יעברו</string>
     <string name="urgent_text">מצב \"נא לא להפריע\" משתיק את Blip כמו כל אפליקציה. שאלות דחופות עדיין יכולות להשמיע צליל: בדף הבא, גללו למטה והפעילו את המתג שעוקף את \"נא לא להפריע\".</string>
+    <string name="choice_yes">כן</string>
+    <string name="choice_no">לא</string>
 </resources>

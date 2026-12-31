@@ -47,12 +47,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.thewh1teagle.blip.App
 import io.github.thewh1teagle.blip.BuildConfig
@@ -251,11 +249,8 @@ private fun <T> Choice(title: String, options: List<Pair<T, String>>, chosen: T,
 
 @Composable
 private fun Language(activity: ComponentActivity) {
-    val now = if (LocalLayoutDirection.current == LayoutDirection.Rtl) "he" else "en"
-    Choice(stringResource(R.string.app_language), listOf("he" to "עברית", "en" to "English"), now) {
-        activity.app.setLanguage(it)
-        activity.recreate()
-    }
+    Heading(stringResource(R.string.app_language))
+    LanguageMenu(activity)
 }
 
 @Composable

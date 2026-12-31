@@ -10,3 +10,17 @@ fun Context.inAppLanguage(): Context {
     val locale = Locale.forLanguageTag(Prefs(this).language ?: return this)
     return createConfigurationContext(Configuration(resources.configuration).apply { setLocales(LocaleList(locale)); setLayoutDirection(locale) })
 }
+
+/** The languages of the app, each with its own name for itself. */
+val LANGUAGES = linkedMapOf("en" to "English", "he" to "עברית", "es" to "Español", "fr" to "Français", "de" to "Deutsch", "ru" to "Русский", "ar" to "العربية")
+
+/** The chosen language, or the one that Android picks for the phone. */
+fun Context.languageNow(): String =
+    Prefs(this).language ?: resources.configuration.locales.let { l -> (0 until l.size()).map { l[it].language.replace("iw", "he") } }.firstOrNull { it in LANGUAGES } ?: "en"
+
+/** What a button shows. Yes and no are translated; the computer still gets the choice exactly as it sent it. */
+fun Context.choiceLabel(choice: String): String = when (choice.trim().lowercase(Locale.ROOT)) {
+    "yes" -> getString(R.string.choice_yes)
+    "no" -> getString(R.string.choice_no)
+    else -> choice
+}

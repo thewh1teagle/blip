@@ -136,4 +136,6 @@
     <string name="urgent_dnd">Urgent questions during Do Not Disturb</string>
     <string name="urgent_title">Let urgent questions through</string>
     <string name="urgent_text">Do Not Disturb silences Blip like every other app. Urgent questions can still make a sound: on the next page, scroll down and turn on “Override Do Not Disturb”.</string>
+    <string name="choice_yes">Yes</string>
+    <string name="choice_no">No</string>
 </resources>

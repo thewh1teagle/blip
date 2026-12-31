@@ -21,11 +21,11 @@ android {
         applicationId = "io.github.thewh1teagle.blip"
         minSdk = 31
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.1.2"
     }
     androidResources {
-        localeFilters += listOf("en", "iw")
+        localeFilters += listOf("en", "iw", "es", "fr", "de", "ru", "ar")
     }
     signingConfigs {
         signing?.let { s ->

@@ -3,7 +3,7 @@ import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
-import { hookCommand, hookState, installHook, installSkill, SKILL, skillState, uninstallHook, uninstallSkill } from "../src/claude.ts";
+import { hookCommand, hookState, installHook, installSkill, sessionLink, SKILL, skillState, uninstallHook, uninstallSkill } from "../src/claude.ts";
 import { run } from "./helpers.ts";
 
 let root: string;
@@ -101,4 +101,20 @@ test("skill: installs, updates its own files, and removes only them", () => {
   assert.equal(uninstallSkill(dir, config).ok, false);
   assert.deepEqual(readdirSync(folder).sort(), ["SKILL.md", "notes.md"]);
   assert.equal(readFileSync(join(folder, "SKILL.md"), "utf8"), "changed by the user");
+});
+
+test("finds the session link in the file of the desktop app, only for its own session", () => {
+  const dir = mkdtempSync(join(tmpdir(), "blip-session-"));
+  try {
+    mkdirSync(join(dir, "sessions"));
+    writeFileSync(join(dir, "sessions", "42.json"), JSON.stringify({ sessionId: "own", bridgeSessionId: "session_abc" }));
+    const env = { CLAUDE_CONFIG_DIR: dir, CLAUDE_PID: "42", CLAUDE_CODE_SESSION_ID: "own" };
+    assert.equal(sessionLink(env), "https://claude.ai/code/session_abc");
+    assert.equal(sessionLink({ ...env, CLAUDE_CODE_SESSION_ID: "another" }), undefined);
+    assert.equal(sessionLink({ ...env, CLAUDE_PID: "../42" }), undefined);
+    assert.equal(sessionLink({ ...env, CLAUDE_PID: "43" }), undefined);
+    assert.equal(sessionLink({}), undefined);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

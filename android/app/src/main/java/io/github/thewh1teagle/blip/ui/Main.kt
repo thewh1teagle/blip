@@ -53,11 +53,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import io.github.thewh1teagle.blip.App
 import io.github.thewh1teagle.blip.Keys
@@ -184,11 +182,7 @@ private fun StepLayout(title: String, text: String, logo: Dp, body: (@Composable
 @Composable
 private fun Hello(activity: ComponentActivity, onNext: () -> Unit) = Box(Modifier.fillMaxSize()) {
     Step(stringResource(R.string.hello_title), stringResource(R.string.hello_text)) { MainButton(stringResource(R.string.hello_action), onClick = onNext) }
-    val other = if (LocalLayoutDirection.current == LayoutDirection.Rtl) "en" else "he"
-    QuietButton(if (other == "en") "English" else "עברית", Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(end = 12.dp)) {
-        activity.app.setLanguage(other)
-        activity.recreate()
-    }
+    LanguageMenu(activity, Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(end = 12.dp))
 }
 
 @Composable

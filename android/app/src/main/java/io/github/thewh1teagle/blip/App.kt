@@ -89,7 +89,7 @@ class App : Application() {
     }
 
     private fun summary(ask: Ask, reply: Reply, voice: Boolean): String {
-        val parts = reply.choices.filter { it != Ask.OTHER } + listOfNotNull(reply.text.ifEmpty { null }, local.getString(R.string.voice_reply).takeIf { voice })
+        val parts = reply.choices.filter { it != Ask.OTHER }.map(local::choiceLabel) + listOfNotNull(reply.text.ifEmpty { null }, local.getString(R.string.voice_reply).takeIf { voice })
         return parts.joinToString(", ").ifEmpty { local.getString(R.string.none_chosen) }
     }
 }
@@ -102,7 +102,7 @@ val Context.app get() = applicationContext as App
 class Prefs(context: Context) {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
-    /** "he" or "en". Null: that of the phone. */
+    /** A code of [LANGUAGES]. Null: that of the phone. */
     var language: String?
         get() = prefs.getString("language", null)
         set(v) = prefs.edit().putString("language", v).apply()

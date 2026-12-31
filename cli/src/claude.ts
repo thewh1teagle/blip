@@ -16,8 +16,19 @@ export const claudeDir = (env = process.env): string => env.CLAUDE_CONFIG_DIR ||
 
 /** The claude.ai page of the Claude Code session that runs us, if it has one. */
 export function sessionLink(env = process.env): string | undefined {
-  const id = (env.CLAUDE_CODE_REMOTE_SESSION_ID || env.CLAUDE_CODE_BRIDGE_SESSION_ID)?.replace(/^cse_/, "session_");
+  const id = (env.CLAUDE_CODE_REMOTE_SESSION_ID || env.CLAUDE_CODE_BRIDGE_SESSION_ID || bridgeSession(env))?.replace(/^cse_/, "session_");
   return id && /^[A-Za-z0-9_-]+$/.test(id) ? `https://claude.ai/code/${id}` : undefined;
+}
+
+/** The desktop app sets neither variable. Claude Code notes the id in an undocumented file, so anything unexpected there means no link. */
+function bridgeSession(env: NodeJS.ProcessEnv): string | undefined {
+  if (!env.CLAUDE_CODE_SESSION_ID || !/^\d+$/.test(env.CLAUDE_PID ?? "")) return undefined;
+  try {
+    const s = JSON.parse(readFileSync(join(claudeDir(env), "sessions", `${env.CLAUDE_PID}.json`), "utf8"));
+    return s.sessionId === env.CLAUDE_CODE_SESSION_ID && typeof s.bridgeSessionId === "string" ? s.bridgeSessionId : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** Shows invisible and direction-changing characters, so that the phone cannot display a command other than the real one. */
