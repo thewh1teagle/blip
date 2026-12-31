@@ -1,0 +1,36 @@
+@import "tailwindcss";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --color-signal: #ffc422;
+  --color-night: #16181d;
+}
+
+:root { color-scheme: light; --page: #fff; --ink: #16181d; --soft: #5a606a; --line: #e4e6ea; --raised: #f4f5f6; }
+.dark { color-scheme: dark; --page: #0d0e10; --ink: #f3f4f5; --soft: #a0a6b0; --line: #26292f; --raised: #191b1f; }
+
+@theme inline {
+  --color-page: var(--page);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-raised: var(--raised);
+}
+
+@layer base {
+  body { @apply bg-page font-sans text-ink antialiased; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+  ::selection { background: var(--color-signal); color: var(--color-night); }
+}
+
+/* The first notification arrives with the page, before any JavaScript runs. */
+@media (prefers-reduced-motion: no-preference) {
+  .arrive { animation: arrive .7s .45s cubic-bezier(.2, 1.3, .4, 1) backwards; }
+  @keyframes arrive { from { opacity: 0; transform: translateY(-3rem) scale(.94); } }
+}
