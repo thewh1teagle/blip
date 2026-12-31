@@ -29,6 +29,14 @@
   ::selection { background: var(--color-signal); color: var(--color-night); }
 }
 
+/* The phone shrinks a little to be seen whole. In less room than that, its lower part is cut off. */
+.stage { container-type: size; }
+.phone { transform-origin: top; scale: clamp(.86, tan(atan2(100cqh - 1.25rem, 43.25rem)), 1); }
+.phone-frame {
+  background: conic-gradient(from 20deg, #6d7276, #d9dcdf 8%, #85898d 17%, #3d4145 30%, #a9adb1 44%, #53575b 52%, #cfd2d5 60%, #6a6e72 72%, #33373a 84%, #6d7276);
+  box-shadow: 0 0 0 .5px rgb(0 0 0 / .5), 0 2px 6px rgb(70 40 0 / .3), 0 28px 48px -12px rgb(90 50 0 / .5);
+}
+
 /* The first notification arrives with the page, before any JavaScript runs. */
 @media (prefers-reduced-motion: no-preference) {
   .arrive { animation: arrive .7s .45s cubic-bezier(.2, 1.3, .4, 1) backwards; }
