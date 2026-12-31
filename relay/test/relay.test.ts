@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const PORT = 18787;
-const BASE = `http://127.0.0.1:${PORT}`;
+const LIVE = process.env.BLIP_RELAY; // test a deployed relay instead of a local one
+const BASE = LIVE ?? `http://127.0.0.1:${PORT}`;
 const state = mkdtempSync(join(tmpdir(), "blip-relay-"));
 let server: ReturnType<typeof start>;
 
@@ -22,8 +23,8 @@ async function up() {
   }
   throw new Error("the relay did not start");
 }
-beforeAll(async () => { server = start(); await up(); }, 40_000);
-afterAll(async () => { server.kill(); await server.exited; rmSync(state, { recursive: true, force: true }); });
+beforeAll(async () => { if (!LIVE) server = start(); await up(); }, 40_000);
+afterAll(async () => { if (LIVE) return; server.kill(); await server.exited; rmSync(state, { recursive: true, force: true }); });
 
 const random = (n: number) => Buffer.from(crypto.getRandomValues(new Uint8Array(n))).toString("base64url");
 const pair = () => ({ room: random(16), token: random(32) });
@@ -36,7 +37,7 @@ class Client {
   closed = 0;
   private constructor(readonly ws: WebSocket) {}
   static async open(p: Pair, role: string) {
-    const ws = new WebSocket(`ws://127.0.0.1:${PORT}/v1/ws?room=${p.room}&role=${role}`, { headers: auth(p) } as any);
+    const ws = new WebSocket(`${BASE.replace("http", "ws")}/v1/ws?room=${p.room}&role=${role}`, { headers: auth(p) } as any);
     const c = new Client(ws);
     ws.onmessage = (e) => c.frames.push(e.data === "pong" ? { t: "pong" } : JSON.parse(e.data as string));
     ws.onclose = (e) => (c.closed = e.code);
@@ -154,10 +155,11 @@ test("a file comes back identical, cannot be overwritten, and has a size limit",
   // The relay may close the connection before it has read all of a file that is too big.
   const second = `${BASE}/v1/blob/${p.room}/file-0002`;
   expect(await fetch(second, { method: "PUT", headers, body: big }).then((r) => r.status, () => 413)).toBe(413);
-  expect((await fetch(second, { headers })).status).toBe(404);
+  const look = () => fetch(second, { headers }).then((r) => r.status);
+  expect(await look().catch(look)).toBe(404); // the first try may get the connection that was just closed
 }, 20_000);
 
-test("waiting messages survive a restart of the relay", async () => {
+test.skipIf(!!LIVE)("waiting messages survive a restart of the relay", async () => {
   const p = pair(), host = await Client.open(p, "host");
   host.send(msg("restart-01"));
   await host.next("ok");
