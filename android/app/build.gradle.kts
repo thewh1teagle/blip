@@ -21,8 +21,8 @@ android {
         applicationId = "io.github.thewh1teagle.blip"
         minSdk = 31
         targetSdk = 37
-        versionCode = 4
-        versionName = "0.1.3"
+        versionCode = 5
+        versionName = "0.1.4"
     }
     androidResources {
         localeFilters += listOf("en", "iw", "es", "fr", "de", "ru", "ar")

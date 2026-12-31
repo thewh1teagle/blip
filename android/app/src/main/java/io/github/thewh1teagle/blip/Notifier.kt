@@ -133,8 +133,12 @@ class Notifier(private val app: App) {
         return choices + action(null, label, answerIntent(m, FREE)).addRemoteInput(input).setAllowGeneratedReplies(false)
     }
 
+    /**
+     * Works from the lock screen without unlocking. Only questions without `confirm` have answer buttons here, so what matters
+     * still needs a fingerprint. Everything that opens a screen makes Android ask for the unlock by itself.
+     */
     private fun action(icon: Int?, title: String, intent: PendingIntent) =
-        Notification.Action.Builder(icon?.let { Icon.createWithResource(app, it) }, title, intent).setAuthenticationRequired(true)
+        Notification.Action.Builder(icon?.let { Icon.createWithResource(app, it) }, title, intent).setAuthenticationRequired(false)
 
     private fun linkLabel(link: String) = when (Uri.parse(link).scheme?.lowercase()) {
         "http", "https" -> app.local.getString(R.string.open_host, Uri.parse(link).host)
