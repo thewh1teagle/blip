@@ -41,6 +41,7 @@ blip setup
 
 ```bash
 blip "Backup finished"
+blip "The build failed" --sound failed
 blip "Deploy to production?" --choices "yes,no,other"
 blip "Which voice is better?" --audio a.wav --audio b.wav --choices "first,second"
 blip "terraform destroy" --confirm
