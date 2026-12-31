@@ -1,18 +1,20 @@
 # Blip protocol, version 1
 
-A computer (`host`) and a phone share one secret from the pairing QR. A relay passes messages between them. It stores ciphertext until it is delivered and cannot read it. Both sides only connect outwards.
+A computer (`host`) and a phone start from a pairing QR and agree on their own keys. A relay passes messages between them. It stores ciphertext until it is delivered and cannot read it. Both sides only connect outwards.
 
 All base64 here is base64url without padding. All text is UTF-8. Times are milliseconds since 1970.
 
 ## Pairing
 
-`blip setup` makes 16 random bytes `room` and 32 random bytes `key`, and shows this link as a QR:
+`blip setup` makes 16 random bytes `room`, 32 random bytes `key` and a P-256 key pair for ECDH, and shows this link as a QR:
 
-    https://<relay>/p#<base64url of {"v":1,"relay":"https://<relay>","room":"…","key":"…","name":"my-laptop"}>
+    https://<relay>/p#<base64url of {"v":1,"relay":"https://<relay>","room":"…","key":"…","ecdh":"…","name":"my-laptop"}>
 
 Browsers do not send the part after `#`, so the relay never sees the key. The page at `/p` links to the app and opens `blip://pair#<same data>`.
 
-Three values come from `key` with HKDF-SHA256 (empty salt, 32 bytes each):
+`ecdh` is the public key of the host, 65 bytes uncompressed. The link can stay in the history of the phone's browser, so nothing in it is worth anything after pairing.
+
+Keys come from HKDF-SHA256, 32 bytes each. The pairing keys use `key` as input and an empty salt. The session keys use the shared secret of ECDH (the 32-byte X coordinate) as input and `key` as salt.
 
 | info | use |
 |---|---|
@@ -20,9 +22,13 @@ Three values come from `key` with HKDF-SHA256 (empty salt, 32 bytes each):
 | `blip/h2p` | AES key, host to phone |
 | `blip/p2h` | AES key, phone to host |
 
-The first token a room sees becomes its token, and the relay keeps only a hash. The host must therefore connect before it shows the QR.
+1. The host connects with the pairing token before it shows the QR. The first token a room sees becomes its token, and the relay keeps only a hash.
+2. The phone connects with the pairing token and sends `paired` (below), sealed with the pairing key, with its own ECDH public key and its signing keys.
+3. The host saves the keys, acks, and sends `rekey` with the hash of the session token. The relay closes every other connection with code 4001.
+4. The phone gets `delivered` for its `paired` message and connects again with the session token. If that is refused with 403, `rekey` has not happened yet: it tries the pairing token, then the session token again.
+5. Everything from here on is sealed with the session keys. Both sides delete `key` and their ECDH private keys.
 
-The phone then sends `paired` (below) with its public keys. The host accepts one phone per room and keeps those keys. Pairing another phone, or the same one again, makes a new room.
+The host accepts one phone per room, shows its name, and keeps its signing keys. Pairing another phone, or the same one again, makes a new room. Somebody who photographs the QR can still be faster than the phone, so the host asks the person to check the name.
 
 ## Relay
 
@@ -43,6 +49,7 @@ Frames are JSON text.
 |---|---|
 | `{"t":"msg","id","exp","body"}` | id: 8 to 64 characters of `A-Za-z0-9_-`. exp: at most 7 days ahead. body: at most 256 KB |
 | `{"t":"ack","id"}` | the message was received and saved |
+| `{"t":"rekey","id","hash"}` | host only. hash: SHA-256 of the new token's text, in hex. Answered with `ok` |
 | `ping` (plain text) | answered with `pong` without waking the relay |
 
 | From the relay | |
@@ -52,7 +59,7 @@ Frames are JSON text.
 | `{"t":"ok","id"}` | your message is stored |
 | `{"t":"delivered","id"}` | the other side acked your message |
 | `{"t":"peer","online":true}` | the other side came or went |
-| `{"t":"err","id","code"}` | `bad_frame`, `too_big`, `expired`, `full` (500 messages wait) |
+| `{"t":"err","id","code"}` | `bad_frame`, `too_big`, `expired`, `full` (500 messages wait), `not_host` |
 
 Rules for clients:
 
@@ -60,7 +67,7 @@ Rules for clients:
 - A message without an ack comes again on every connection. Remember the ids you have seen until they expire, ack a repeated one, and do nothing else with it.
 - Ack only after the message is saved on the device.
 - Several `host` connections may be open, and each gets every message. A host acks only answers to its own questions.
-- A new `phone` connection closes the previous one with code 4000. Do not reconnect after 4000.
+- A new `phone` connection closes the previous one with code 4000. Do not reconnect after 4000. After 4001, connect with the session token.
 
 ## Encryption
 
@@ -82,7 +89,7 @@ Only `kind`, `text` and `ts` are required. The message id is the id of the quest
 Phone to host:
 
 ```json
-{"kind":"paired","name":"Phone","key":"<SPKI>","confirmKey":"<SPKI>"}
+{"kind":"paired","name":"Phone","ecdh":"<65 bytes>","key":"<SPKI>","confirmKey":"<SPKI>"}
 {"kind":"answer","signed":"{\"req\":\"<id>\",\"reqHash\":\"…\",\"choice\":\"yes\",\"text\":\"\",\"ts\":0}","sig":"<DER>"}
 ```
 
@@ -99,7 +106,7 @@ Room ids, IP addresses, times and sizes. It can also drop or delay messages, whi
 
 ## Test vectors
 
-Made by `relay/test/vectors.ts`. The body is host to phone.
+Made by `relay/test/vectors.ts`. The body is host to phone, sealed with the pairing key. `session` shows the keys after ECDH.
 
 ```json
 {
@@ -112,6 +119,18 @@ Made by `relay/test/vectors.ts`. The body is host to phone.
   "nonce": "yMnKy8zNzs_Q0dLT",
   "plain": "{\"kind\":\"ask\",\"text\":\"Deploy? שלום\"}",
   "body": "yMnKy8zNzs_Q0dLTs5gQRMuTODT2i9hPiWOFk1IJWLzjTMbfyfPhXd-CLXki9PPZ7uXItKlFxjyE_gqeQdCJ4E-adNk",
-  "reqHash": "mz4s8awau4D-BEFhsIKcAOvvrnLQ78e9GnD2L3_9q3o"
+  "reqHash": "mz4s8awau4D-BEFhsIKcAOvvrnLQ78e9GnD2L3_9q3o",
+  "ecdh": {
+    "hostPrivate": "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA",
+    "hostPublic": "BFFcPW6545a5BNP-yn9U_c0MwemXvzddylFa0KbDtANfRTa-OlDzGPv5pUdZAqIhUCvvDVfgjFOyzApW8X2fk1Q",
+    "phonePrivate": "ISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0-P0A",
+    "phonePublic": "BB8UAUa_sbJR-E9N2-DUzc_Xev2YSpUg41eUAh-DErue7JlaCLH6dwTfPcwLUKlmUmP7dxH5X5-KRJxQluR8iSs",
+    "shared": "T-JDkI83iqHCppU4gi5u2QjDIl2GkldVB8ZJkBJFFQo"
+  },
+  "session": {
+    "token": "qztJd-HDGKqiD21RfoKKs9WNQ8rsLP_XQDtGkhbtl2c",
+    "h2p": "BzNdqgUtEvINVDEnH7NcQ2QtrAIF103EEm65Mygjfow",
+    "p2h": "m5kBcfyUBlN7_DfPcV4OK_VP_uAeIbhdza5b64b1L9Q"
+  }
 }
 ```
