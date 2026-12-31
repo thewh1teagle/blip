@@ -11,7 +11,7 @@
     <string name="scan_no_camera">Blip needs the camera to read the code.</string>
     <string name="allow_camera">Allow camera</string>
     <string name="pair_title">Connect to this computer?</string>
-    <string name="pair_text">It will be able to send you messages and questions. Continue only if you just ran blip setup on it.</string>
+    <string name="pair_text">It will be able to send you messages and questions. Continue only if you, or your agent, are setting up Blip on it right now.</string>
     <string name="computer">Computer</string>
     <string name="relay">Relay</string>
     <string name="connect">Connect</string>
@@ -24,7 +24,7 @@
     <string name="no_fingerprint">No fingerprint is set up on this phone. Without one you cannot answer questions that ask for it. If you add one later, connect again.</string>
     <string name="set_up_fingerprint">Set up a fingerprint</string>
     <string name="connecting_title">Connecting to %1$s</string>
-    <string name="connecting_text">Keep blip setup open on your computer.</string>
+    <string name="connecting_text">Keep the setup running on your computer.</string>
     <string name="connecting_slow">This takes longer than usual. Check that blip setup is still open. If it already finished without this phone, unpair and start again.</string>
     <string name="connecting_refused">The relay refuses this phone. Another phone may have used the code first. Run blip setup again.</string>
     <string name="connected_title">Connected to %1$s</string>

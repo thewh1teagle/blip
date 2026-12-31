@@ -8,7 +8,7 @@
     <string name="scan_no_camera">Blip necesita la cámara para leer el código.</string>
     <string name="allow_camera">Permitir cámara</string>
     <string name="pair_title">¿Conectar con este ordenador?</string>
-    <string name="pair_text">Podrá enviarte mensajes y preguntas. Continúa solo si acabas de ejecutar blip setup en él.</string>
+    <string name="pair_text">Podrá enviarte mensajes y preguntas. Continúa solo si tú o tu agente estáis configurando Blip en él ahora mismo.</string>
     <string name="computer">Ordenador</string>
     <string name="relay">Relay</string>
     <string name="connect">Conectar</string>
@@ -21,7 +21,7 @@
     <string name="no_fingerprint">No hay ninguna huella digital configurada en este teléfono. Sin ella no puedes responder a las preguntas que la piden. Si añades una más tarde, vuelve a conectar.</string>
     <string name="set_up_fingerprint">Configurar huella digital</string>
     <string name="connecting_title">Conectando con %1$s</string>
-    <string name="connecting_text">Deja blip setup abierto en tu ordenador.</string>
+    <string name="connecting_text">Deja la configuración en marcha en tu ordenador.</string>
     <string name="connecting_slow">Está tardando más de lo normal. Comprueba que blip setup siga abierto. Si ya ha terminado sin este teléfono, desvincula y empieza de nuevo.</string>
     <string name="connecting_refused">El relay rechaza este teléfono. Puede que otro teléfono haya usado antes el código. Vuelve a ejecutar blip setup.</string>
     <string name="connected_title">Conectado con %1$s</string>

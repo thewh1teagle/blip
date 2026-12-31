@@ -8,7 +8,7 @@
     <string name="scan_no_camera">يحتاج Blip إلى الكاميرا لقراءة الرمز.</string>
     <string name="allow_camera">السماح بالكاميرا</string>
     <string name="pair_title">هل تريد الاتصال بهذا الكمبيوتر؟</string>
-    <string name="pair_text">سيتمكّن من إرسال الرسائل والأسئلة إليك. لا تتابع إلا إذا كنت قد شغّلت blip setup عليه للتو.</string>
+    <string name="pair_text">سيتمكّن من إرسال الرسائل والأسئلة إليك. لا تتابع إلا إذا كنت أنت أو وكيلك تُعِدّان Blip عليه الآن.</string>
     <string name="computer">الكمبيوتر</string>
     <string name="relay">خادم الترحيل</string>
     <string name="connect">اتصال</string>
@@ -21,7 +21,7 @@
     <string name="no_fingerprint">لم يتم إعداد أي بصمة إصبع على هذا الهاتف. بدونها لا يمكنك الإجابة عن الأسئلة التي تطلبها. إذا أضفت بصمة لاحقًا، فأعد الاتصال.</string>
     <string name="set_up_fingerprint">إعداد بصمة إصبع</string>
     <string name="connecting_title">جارٍ الاتصال بـ %1$s</string>
-    <string name="connecting_text">أبقِ blip setup مفتوحًا على الكمبيوتر.</string>
+    <string name="connecting_text">أبقِ الإعداد قيد التشغيل على الكمبيوتر.</string>
     <string name="connecting_slow">يستغرق الأمر وقتًا أطول من المعتاد. تأكّد من أن blip setup لا يزال مفتوحًا. إذا كان قد انتهى بدون هذا الهاتف، فألغِ الإقران وابدأ من جديد.</string>
     <string name="connecting_refused">خادم الترحيل يرفض هذا الهاتف. ربما استخدم هاتف آخر الرمز أولًا. شغِّل blip setup مرة أخرى.</string>
     <string name="connected_title">تم الاتصال بـ %1$s</string>

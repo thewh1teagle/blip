@@ -8,7 +8,7 @@
     <string name="scan_no_camera">Blip a besoin de l\'appareil photo pour lire le code.</string>
     <string name="allow_camera">Autoriser la caméra</string>
     <string name="pair_title">Se connecter à cet ordinateur ?</string>
-    <string name="pair_text">Il pourra vous envoyer des messages et des questions. Continuez uniquement si vous venez d\'y lancer blip setup.</string>
+    <string name="pair_text">Il pourra vous envoyer des messages et des questions. Continuez uniquement si vous ou votre agent êtes en train d\'y configurer Blip.</string>
     <string name="computer">Ordinateur</string>
     <string name="relay">Relais</string>
     <string name="connect">Connecter</string>
@@ -21,7 +21,7 @@
     <string name="no_fingerprint">Aucune empreinte digitale n\'est configurée sur ce téléphone. Sans elle, vous ne pouvez pas répondre aux questions qui l\'exigent. Si vous en ajoutez une plus tard, reconnectez-vous.</string>
     <string name="set_up_fingerprint">Configurer une empreinte</string>
     <string name="connecting_title">Connexion à %1$s</string>
-    <string name="connecting_text">Laissez blip setup ouvert sur votre ordinateur.</string>
+    <string name="connecting_text">Laissez la configuration en cours sur votre ordinateur.</string>
     <string name="connecting_slow">C\'est plus long que d\'habitude. Vérifiez que blip setup est toujours ouvert. S\'il s\'est déjà terminé sans ce téléphone, dissociez et recommencez.</string>
     <string name="connecting_refused">Le relais refuse ce téléphone. Un autre téléphone a peut-être utilisé le code en premier. Relancez blip setup.</string>
     <string name="connected_title">Connecté à %1$s</string>

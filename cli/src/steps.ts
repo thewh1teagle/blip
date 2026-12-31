@@ -62,7 +62,7 @@ export function nextStep(dir: string): Next | null {
         who: "person",
         ask_first: true,
         command: "blip relay --relay <URL> --json",
-        tell: "Do you already have a Blip relay? If so, give me its address.",
+        tell: "Blip needs a relay: a small server of your own that passes encrypted messages to your phone. Do you already have one? If so, give me its address. If not, I can help you create one for free.",
         if_no: "blip relay deploy --json", // explains which Node it needs, and asks before an update
       };
     }
@@ -81,7 +81,12 @@ export function nextStep(dir: string): Next | null {
       step: "pair",
       who: "person",
       command: wait,
-      tell: `Scan the QR code with the camera of your Android phone, and keep the page open. Tap "Get the app" and install it. Android asks whether the browser may install apps: allow it, and go on if it warns that it does not know the app. Then go back to the page, tap "Open Blip", then "Connect", and follow the app to the end. Do not share the picture: whoever scans it first is paired.${where}`,
+      tell: [
+        "1. Scan the QR code with the camera of your Android phone, and keep the page open.",
+        '2. Tap "Get the app" and install it. It does not come from the Play Store, so Android asks whether the browser may install apps, and Play Protect may warn about an unknown app. Both are normal for such an app; whether you install it is up to you.',
+        '3. Go back to the page, tap "Open Blip", then "Connect", and follow the app to the end.',
+        `Do not share the picture: whoever scans it first is paired. If the code runs out before you are done, I make a new one.${where}`,
+      ].join("\n"),
     };
   }
   if (!config || (relay && relay !== config.relay)) {
@@ -151,13 +156,22 @@ async function healthy(relay: string, ms = 10_000): Promise<boolean> {
   }
 }
 
+const badRelay: Next = {
+  step: "relay",
+  who: "person",
+  ask_first: true,
+  command: "blip relay --relay <URL> --json",
+  tell: "The relay does not answer at this address. Please check the address, or give me another one.",
+  if_no: "blip relay deploy --json",
+};
+
 /** Checks a relay and saves it. Without `url`, checks the current one. */
 export async function relayStep(o: { url?: string; dir?: string }): Promise<Report> {
   const dir = o.dir ?? configDir();
   const relay = o.url ? parseRelay(o.url) : (chosenRelay(dir) ?? paired(dir)?.relay);
   if (!relay) return { ok: false, status: "missing", message: "no relay is set", next: nextStep(dir), exit: EXIT.failed };
   if (!(await healthy(relay))) {
-    return { ok: false, status: "unreachable", message: `${relay} does not answer like a blip relay. Check the address and the internet connection`, relay, exit: EXIT.failed };
+    return { ok: false, status: "unreachable", message: `${relay} does not answer like a blip relay. Check the address and the internet connection`, relay, next: badRelay, exit: EXIT.failed };
   }
   if (o.url) saveRelay(relay, dir);
   return { ok: true, status: "ready", message: `the relay ${relay} works`, relay, next: nextStep(dir), exit: EXIT.ok };

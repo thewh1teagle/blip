@@ -8,7 +8,7 @@
     <string name="scan_no_camera">Чтобы считать код, Blip нужен доступ к камере.</string>
     <string name="allow_camera">Разрешить камеру</string>
     <string name="pair_title">Подключиться к этому компьютеру?</string>
-    <string name="pair_text">Он сможет отправлять вам сообщения и вопросы. Продолжайте, только если вы сами сейчас запустили на нём blip setup.</string>
+    <string name="pair_text">Он сможет отправлять вам сообщения и вопросы. Продолжайте, только если вы или ваш агент прямо сейчас настраиваете на нём Blip.</string>
     <string name="computer">Компьютер</string>
     <string name="relay">Ретранслятор</string>
     <string name="connect">Подключить</string>
@@ -21,7 +21,7 @@
     <string name="no_fingerprint">На этом телефоне не настроен отпечаток пальца. Без него вы не сможете отвечать на вопросы, которые его требуют. Если добавите его позже, подключитесь заново.</string>
     <string name="set_up_fingerprint">Добавить отпечаток пальца</string>
     <string name="connecting_title">Подключение к %1$s</string>
-    <string name="connecting_text">Не закрывайте blip setup на компьютере.</string>
+    <string name="connecting_text">Не прерывайте настройку на компьютере.</string>
     <string name="connecting_slow">Это занимает больше времени, чем обычно. Проверьте, что blip setup всё ещё открыт. Если он уже завершил работу без этого телефона, отмените сопряжение и начните заново.</string>
     <string name="connecting_refused">Ретранслятор отклоняет этот телефон. Возможно, кодом уже воспользовался другой телефон. Снова запустите blip setup.</string>
     <string name="connected_title">Подключено к %1$s</string>

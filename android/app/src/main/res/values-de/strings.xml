@@ -8,7 +8,7 @@
     <string name="scan_no_camera">Blip braucht die Kamera, um den Code zu lesen.</string>
     <string name="allow_camera">Kamera erlauben</string>
     <string name="pair_title">Mit diesem Computer verbinden?</string>
-    <string name="pair_text">Er kann dir dann Nachrichten und Fragen senden. Fahre nur fort, wenn du dort gerade blip setup ausgeführt hast.</string>
+    <string name="pair_text">Er kann dir dann Nachrichten und Fragen senden. Fahre nur fort, wenn du oder dein Agent Blip dort gerade einrichtet.</string>
     <string name="computer">Computer</string>
     <string name="relay">Relay</string>
     <string name="connect">Verbinden</string>
@@ -21,7 +21,7 @@
     <string name="no_fingerprint">Auf diesem Handy ist kein Fingerabdruck eingerichtet. Ohne ihn kannst du keine Fragen beantworten, die ihn verlangen. Wenn du später einen hinzufügst, verbinde dich neu.</string>
     <string name="set_up_fingerprint">Fingerabdruck einrichten</string>
     <string name="connecting_title">Verbindung zu %1$s</string>
-    <string name="connecting_text">Lass blip setup auf deinem Computer geöffnet.</string>
+    <string name="connecting_text">Lass die Einrichtung auf deinem Computer weiterlaufen.</string>
     <string name="connecting_slow">Das dauert länger als sonst. Prüfe, ob blip setup noch geöffnet ist. Falls es schon ohne dieses Handy beendet wurde, entkopple und starte neu.</string>
     <string name="connecting_refused">Das Relay lehnt dieses Handy ab. Vielleicht hat ein anderes Handy den Code zuerst benutzt. Führe blip setup erneut aus.</string>
     <string name="connected_title">Verbunden mit %1$s</string>

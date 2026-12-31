@@ -8,7 +8,7 @@
     <string name="scan_no_camera">כדי לקרוא את הקוד צריך גישה למצלמה.</string>
     <string name="allow_camera">אישור גישה למצלמה</string>
     <string name="pair_title">להתחבר למחשב הזה?</string>
-    <string name="pair_text">הוא יוכל לשלוח לך הודעות ושאלות. כדאי להמשיך רק אם הרצת בו עכשיו blip setup.</string>
+    <string name="pair_text">הוא יוכל לשלוח לך הודעות ושאלות. כדאי להמשיך רק אם Blip מותקן בו ממש עכשיו, על ידך או על ידי הסוכן שלך.</string>
     <string name="computer">מחשב</string>
     <string name="relay">שרת ממסר</string>
     <string name="connect">התחברות</string>
@@ -21,7 +21,7 @@
     <string name="no_fingerprint">לא מוגדרת טביעת אצבע בטלפון. בלעדיה אי אפשר לענות על שאלות שדורשות אותה. אם מוסיפים אחת בהמשך, צריך להתחבר מחדש.</string>
     <string name="set_up_fingerprint">הגדרת טביעת אצבע</string>
     <string name="connecting_title">מתחבר אל %1$s</string>
-    <string name="connecting_text">יש להשאיר את blip setup פתוח במחשב.</string>
+    <string name="connecting_text">יש להשאיר את ההתקנה פועלת במחשב.</string>
     <string name="connecting_slow">זה לוקח יותר מהרגיל. כדאי לבדוק ש-blip setup עדיין פתוח. אם הוא הסתיים בלי הטלפון הזה, צריך לבטל את הצימוד ולהתחיל מחדש.</string>
     <string name="connecting_refused">שרת הממסר מסרב לטלפון הזה. ייתכן שטלפון אחר השתמש בקוד קודם. יש להריץ שוב blip setup.</string>
     <string name="connected_title">מחובר אל %1$s</string>
