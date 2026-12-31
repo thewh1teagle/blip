@@ -18,6 +18,7 @@ class DirectionTest {
         assertEquals(true, runsRtl(text))
         assertEquals("\u200Fראו \u2066https://example.com/a/long/address/in/latin?x=1\u2069", directed(text))
         assertEquals("\u200Fהקובץ \u2066src/main.ts\u2069 שונה ונשמר", directed("הקובץ src/main.ts שונה ונשמר"))
+        assertEquals(true, runsRtl("למחוק את drafts/old?"))
         assertFalse(directed("כן/לא").contains('\u2066'))
     }
 

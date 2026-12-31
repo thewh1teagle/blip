@@ -30,14 +30,13 @@ val Context.isRtl get() = resources.configuration.layoutDirection == View.LAYOUT
 
 private const val LRM = "\u200E"
 private const val RLM = "\u200F"
-private val LINK = Regex("""https?://\S+""", RegexOption.IGNORE_CASE)
 private val LEFT_TO_RIGHT = Regex("""`[^`\n]+`|https?://[^\s<>"]+|(?<![\w\u0590-\u08FF])[~.]{0,2}/?[\w.@-]+(?:/[\w.@-]+)+/?""", RegexOption.IGNORE_CASE)
 
-/** Whether [text] as a whole runs right to left. Null without letters. Links do not count. */
+/** Whether [text] as a whole runs right to left. Null without letters. Links, paths and commands do not count. */
 fun runsRtl(text: String): Boolean? {
     var rtl = 0
     var ltr = 0
-    for (char in text.replace(LINK, "")) when (Character.getDirectionality(char)) {
+    for (char in text.replace(LEFT_TO_RIGHT, "")) when (Character.getDirectionality(char)) {
         Character.DIRECTIONALITY_RIGHT_TO_LEFT, Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC -> rtl++
         Character.DIRECTIONALITY_LEFT_TO_RIGHT -> ltr++
     }
