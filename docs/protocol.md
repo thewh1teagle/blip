@@ -84,7 +84,7 @@ Host to phone:
 {"kind":"cancel","req":"<id>"}
 ```
 
-Only `kind`, `text` and `ts` are required. The message id is the id of the question, and `exp` is its deadline: the phone removes the buttons then. `cancel` means that the question was withdrawn or answered elsewhere.
+Only `kind`, `text` and `ts` are required. The message id is the id of the question, and `exp` is its deadline: the phone removes the buttons then. `cancel` means that the question was withdrawn or answered elsewhere. An `urgent` message can get through Do Not Disturb, but only after the person has allowed that in the Android settings. Everything else follows Do Not Disturb.
 
 Phone to host:
 
