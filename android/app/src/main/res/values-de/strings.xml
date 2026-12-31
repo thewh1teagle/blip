@@ -97,7 +97,11 @@
     <string name="confirm_failed">Nicht bestätigt. Es wurde nichts gesendet.</string>
     <string name="mic_refused">Blip darf das Mikrofon nicht verwenden. Erlaube es in den Einstellungen der App.</string>
 
-    <string name="channel_messages">Nachrichten</string>
+    <string name="sounds">Töne</string>
+    <string name="sound_done">Fertig</string>
+    <string name="sound_failed">Fehlgeschlagen</string>
+    <string name="sound_question">Frage</string>
+    <string name="change">Ändern</string>
     <string name="channel_urgent">Dringende Nachrichten</string>
     <string name="channel_service">Verbindung</string>
     <string name="service_connected">Verbunden</string>

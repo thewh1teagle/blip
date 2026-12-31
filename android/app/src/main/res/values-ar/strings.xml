@@ -97,7 +97,11 @@
     <string name="confirm_failed">لم يتم التأكيد. لم يُرسَل أي شيء.</string>
     <string name="mic_refused">لا يُسمح لـ Blip باستخدام الميكروفون. اسمح بذلك من إعدادات التطبيق.</string>
 
-    <string name="channel_messages">الرسائل</string>
+    <string name="sounds">الأصوات</string>
+    <string name="sound_done">اكتمل</string>
+    <string name="sound_failed">فشل</string>
+    <string name="sound_question">سؤال</string>
+    <string name="change">تغيير</string>
     <string name="channel_urgent">الرسائل العاجلة</string>
     <string name="channel_service">الاتصال</string>
     <string name="service_connected">متصل</string>

@@ -7,6 +7,7 @@ import java.net.URI
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
+import java.util.Locale
 import javax.crypto.Cipher
 import javax.crypto.Mac
 import javax.crypto.spec.GCMParameterSpec
@@ -132,6 +133,9 @@ class PairingLink private constructor(val relay: String, val room: String, val k
 
 class FileRef(val blob: String, val type: String)
 
+/** What happened. Each has a notification channel, where the person decides how it sounds. */
+enum class Sound { Done, Failed, Question }
+
 /** A decrypted `ask`. Everything in it comes from the computer and is only shown, never trusted. */
 class Ask(
     val text: String,
@@ -143,6 +147,7 @@ class Ask(
     val open: String?,
     val urgent: Boolean,
     val confirm: Boolean,
+    private val said: Sound?,
     val sender: String?,
     val ts: Long?,
 ) {
@@ -150,6 +155,7 @@ class Ask(
     val buttons get() = choices.filter { it != OTHER }
     val free get() = reply || OTHER in choices
     val isQuestion get() = choices.isNotEmpty() || reply
+    val sound get() = said ?: if (isQuestion) Sound.Question else Sound.Done
 
     fun freeReply(text: String, checked: List<String> = emptyList()) =
         Reply(checked + (if (choices.isEmpty()) emptyList() else listOf(OTHER)), text)
@@ -169,6 +175,7 @@ class Ask(
             open = json.string("open")?.takeIf(::isSafeLink),
             urgent = json.optBoolean("urgent"),
             confirm = json.optBoolean("confirm"),
+            said = Sound.entries.find { it.name.lowercase(Locale.ROOT) == json.string("sound") },
             sender = json.string("sender")?.take(80),
             ts = json.optLong("ts").takeIf { it > 0 },
         )

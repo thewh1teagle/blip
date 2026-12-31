@@ -10,7 +10,7 @@ import { installHook, installSkill, runHook, sessionLink, uninstallHook, uninsta
 import { chosenRelay, configDir, configFile, isExposed, loadReady } from "./config.ts";
 import { guide, isYes, pairInTerminal, type Terminal } from "./guided.ts";
 import { expire, Interrupted } from "./pairing.ts";
-import { MAX_AGE_MS } from "./protocol.ts";
+import { MAX_AGE_MS, SOUNDS } from "./protocol.ts";
 import { deployRelay } from "./relay-deploy.ts";
 import { doctorStep, EXIT, HOOK_TELL, nextStep, pairStart, pairWait, relayStep, type Report, setupReport, testSeen, testStep } from "./steps.ts";
 
@@ -40,6 +40,8 @@ Options that wait for an answer:
 Other options:
   --image FILE, --audio FILE  Attach a file, up to 10 MB. Can be repeated
   --open URL                  Link to open. "session" links to the current Claude Code session
+  --sound done|failed|question  What happened, which the phone turns into a sound. Default:
+                              question if it waits for an answer, otherwise done
   --urgent                    Can get through Do Not Disturb, if the person allowed it in the app
   --timeout SECONDS           How long to wait for an answer (default 300), or how long a
                               message without a question may wait for the phone (default 86400)
@@ -75,6 +77,7 @@ function parse(argv: string[]) {
         open: { type: "string" },
         urgent: { type: "boolean" },
         confirm: { type: "boolean" },
+        sound: { type: "string" },
         timeout: { type: "string" },
         help: { type: "boolean", short: "h" },
       },
@@ -119,6 +122,8 @@ async function readQuestion(argv: string[]): Promise<{ q: Question; waits: boole
   if (choices && new Set(choices).size !== choices.length) throw new UsageError("--choices has the same choice twice");
   if (v.multi && !choices) throw new UsageError("--multi needs --choices");
   if (v.confirm && !choices && !v.reply) choices = ["yes", "no"];
+  const sound = SOUNDS.find((s) => s === v.sound);
+  if (v.sound !== undefined && !sound) throw new UsageError(`--sound is one of ${SOUNDS.join(", ")}`);
   const waits = !!(choices || v.reply || v.confirm);
 
   const timeoutMs = milliseconds(v.timeout, waits ? 300 : 86_400);
@@ -132,6 +137,7 @@ async function readQuestion(argv: string[]): Promise<{ q: Question; waits: boole
     open: link(v.open),
     urgent: v.urgent,
     confirm: v.confirm,
+    sound,
     sender: basename(process.cwd()),
   };
   return { q, waits, timeoutMs };

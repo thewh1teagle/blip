@@ -31,6 +31,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
@@ -58,8 +60,10 @@ import io.github.thewh1teagle.blip.CardActivity
 import io.github.thewh1teagle.blip.LinkState
 import io.github.thewh1teagle.blip.LocalNetwork
 import io.github.thewh1teagle.blip.Message
+import io.github.thewh1teagle.blip.Notifier
 import io.github.thewh1teagle.blip.Pairing
 import io.github.thewh1teagle.blip.R
+import io.github.thewh1teagle.blip.Sound
 import io.github.thewh1teagle.blip.Status
 import io.github.thewh1teagle.blip.app
 import io.github.thewh1teagle.blip.shown
@@ -112,6 +116,7 @@ fun Home(activity: ComponentActivity, content: Content, states: Map<String, Link
             item {
                 Spacer(Modifier.height(4.dp))
                 ChoiceButton(stringResource(R.string.add_computer), onClick = onAdd)
+                Sounds(app)
                 Urgent(app, resumed)
                 Language(activity)
                 Updates(app, updates)
@@ -222,12 +227,31 @@ private fun Computer(app: App, pairing: Pairing, state: LinkState) {
     )
 }
 
+/** A tap plays the sound. Android's own page changes it, because only the person may change a channel. */
+@Composable
+private fun Sounds(app: App) {
+    val context = LocalContext.current
+    Heading(stringResource(R.string.sounds))
+    for (sound in Sound.entries) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        val change = { openChannelSettings(context, Notifier.channelId(sound)) }
+        Row(
+            Modifier.weight(1f).clip(MaterialTheme.shapes.small).clickable(onClickLabel = stringResource(R.string.play), role = Role.Button) { if (!app.notifier.play(sound)) change() }
+                .heightIn(min = 48.dp),
+            Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
+        ) {
+            Icon(painterResource(R.drawable.ic_play), null, Modifier.size(22.dp))
+            Text(stringResource(Notifier.nameOf(sound)), style = MaterialTheme.typography.bodyLarge)
+        }
+        QuietButton(stringResource(R.string.change), onClick = change)
+    }
+}
+
 @Composable
 private fun Urgent(app: App, resumed: Int) {
     val context = LocalContext.current
     val on = remember(resumed) { app.notifier.urgentPassesDnd }
     Row(
-        Modifier.padding(top = 24.dp).fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(role = Role.Button) { openUrgentSettings(context) }.padding(vertical = 12.dp),
+        Modifier.padding(top = 24.dp).fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(role = Role.Button) { openChannelSettings(context, Notifier.URGENT) }.padding(vertical = 12.dp),
         Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
     ) {
         Text(stringResource(R.string.urgent_dnd), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)

@@ -16,6 +16,7 @@ export interface Question {
   open?: string;
   urgent?: boolean;
   confirm?: boolean;
+  sound?: p.Sound;
   sender?: string;
 }
 

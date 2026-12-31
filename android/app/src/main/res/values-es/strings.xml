@@ -94,7 +94,11 @@
     <string name="confirm_no_key">Esta respuesta necesita una clave de huella digital y esta vinculación no la tiene, o tus huellas han cambiado. Vuelve a vincular el ordenador.</string>
     <string name="confirm_failed">Sin confirmar. No se ha enviado nada.</string>
     <string name="mic_refused">Blip no puede usar el micrófono. Permítelo en los ajustes de la app.</string>
-    <string name="channel_messages">Mensajes</string>
+    <string name="sounds">Sonidos</string>
+    <string name="sound_done">Terminado</string>
+    <string name="sound_failed">Error</string>
+    <string name="sound_question">Pregunta</string>
+    <string name="change">Cambiar</string>
     <string name="channel_urgent">Mensajes urgentes</string>
     <string name="channel_service">Conexión</string>
     <string name="service_connected">Conectado</string>

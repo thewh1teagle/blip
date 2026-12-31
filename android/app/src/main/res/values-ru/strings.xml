@@ -97,7 +97,11 @@
     <string name="confirm_failed">Не подтверждено. Ничего не отправлено.</string>
     <string name="mic_refused">Blip не разрешён доступ к микрофону. Разрешите его в настройках приложения.</string>
 
-    <string name="channel_messages">Сообщения</string>
+    <string name="sounds">Звуки</string>
+    <string name="sound_done">Готово</string>
+    <string name="sound_failed">Ошибка</string>
+    <string name="sound_question">Вопрос</string>
+    <string name="change">Изменить</string>
     <string name="channel_urgent">Срочные сообщения</string>
     <string name="channel_service">Соединение</string>
     <string name="service_connected">Подключено</string>

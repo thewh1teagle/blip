@@ -132,6 +132,16 @@ class ProtocolTest {
         assertNull(ask.sender)
     }
 
+    @Test fun `the sound says what happened, and an unknown one is the default`() {
+        fun sound(json: String) = ask("""{"kind":"ask","text":"x"$json}""").sound
+        assertEquals(Sound.Failed, sound(""","sound":"failed""""))
+        assertEquals(Sound.Done, sound(""","sound":"done","reply":true"""))
+        for (other in listOf("", ""","sound":"loud"""", ""","sound":"Failed"""", ""","sound":7""")) {
+            assertEquals(Sound.Done, sound(other))
+            assertEquals(Sound.Question, sound("""$other,"choices":["a"]"""))
+        }
+    }
+
     @Test fun `only links that cannot reach files or components are safe`() {
         for (good in listOf("https://example.com/a?b#c", "http://example.com", "claude://chat/1", "HTTPS://example.com")) assertTrue(good, isSafeLink(good))
         for (bad in listOf(

@@ -55,6 +55,7 @@ export function permissionQuestion(input: Record<string, unknown>, env = process
     choices: ["yes", "no", "other"],
     confirm: true,
     urgent: true,
+    sound: "question",
     open: sessionLink(env),
     sender: typeof cwd === "string" ? basename(cwd) : "Claude Code",
   };
@@ -199,6 +200,7 @@ description: Notify or ask the user on their phone with the blip command. Use on
 ---
 
 - Tell: \`blip "Tests pass, ready to review" --open session\`
+- Failed: \`blip "The build fails: no space left" --sound failed --open session\`. Mark every failure like this, so that it sounds like one.
 - Ask: \`blip "Deploy version 2?" --choices "yes,no,other" --timeout 540 --open session\`. It waits and prints \`{"choice":"yes","text":""}\`.
 - Only yes means yes. No answer and errors print \`no\`: do not go on, and do not ask again in a loop.
 - Send only when the task finished, failed, or needs a decision. No progress updates, no passwords or keys.
@@ -216,6 +218,7 @@ A question waits for \`--timeout\` seconds (default 300). Give the command more 
 | \`--confirm\` | shows the full text and needs a fingerprint. Use it for what cannot be undone |
 | \`--image FILE\`, \`--audio FILE\` | attach a file, up to 10 MB |
 | \`--open URL\` | link to open. \`session\` is this Claude Code session, if it has a link |
+| \`--sound done\|failed\|question\` | what happened, which decides the sound. Use \`failed\` for a failure. The default fits the rest: \`question\` if it waits for an answer, otherwise \`done\` |
 | \`--urgent\` | can get through Do Not Disturb, if the person allowed it. Rarely right |
 
 Use \`-\` as the text to read it from stdin.

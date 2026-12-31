@@ -94,7 +94,11 @@
     <string name="confirm_no_key">Cette réponse nécessite une clé d\'empreinte digitale, et cette association n\'en a pas, ou vos empreintes ont changé. Associez de nouveau l\'ordinateur.</string>
     <string name="confirm_failed">Non confirmé. Rien n\'a été envoyé.</string>
     <string name="mic_refused">Blip n\'a pas accès au micro. Autorisez-le dans les paramètres de l\'appli.</string>
-    <string name="channel_messages">Messages</string>
+    <string name="sounds">Sons</string>
+    <string name="sound_done">Terminé</string>
+    <string name="sound_failed">Échec</string>
+    <string name="sound_question">Question</string>
+    <string name="change">Modifier</string>
     <string name="channel_urgent">Messages urgents</string>
     <string name="channel_service">Connexion</string>
     <string name="service_connected">Connecté</string>

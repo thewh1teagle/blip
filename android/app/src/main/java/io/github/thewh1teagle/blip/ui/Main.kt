@@ -85,9 +85,9 @@ fun askToStayConnected(context: Context) =
 fun openNotificationSettings(context: Context) =
     context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
 
-/** Android's page of the channel, with its switch "Override Do Not Disturb". */
-fun openUrgentSettings(context: Context) = context.startActivity(
-    Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName).putExtra(Settings.EXTRA_CHANNEL_ID, Notifier.URGENT),
+/** Android's page of a channel, with its sound and the switch "Override Do Not Disturb". */
+fun openChannelSettings(context: Context, channel: String) = context.startActivity(
+    Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName).putExtra(Settings.EXTRA_CHANNEL_ID, channel),
 )
 
 class Content(val pairings: List<Pairing>, val messages: List<Message>)
@@ -307,7 +307,7 @@ private fun Setup(app: App, resumed: Int, messages: List<Message>, onDone: () ->
                 later()
             }
             URGENT -> Step(stringResource(R.string.urgent_title), stringResource(R.string.urgent_text)) {
-                MainButton(stringResource(R.string.open_settings)) { openUrgentSettings(context) }
+                MainButton(stringResource(R.string.open_settings)) { openChannelSettings(context, Notifier.URGENT) }
                 later()
             }
             BATTERY -> Step(stringResource(R.string.background_title), stringResource(R.string.background_text)) {

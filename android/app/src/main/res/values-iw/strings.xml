@@ -97,7 +97,11 @@
     <string name="confirm_failed">לא אושר. שום דבר לא נשלח.</string>
     <string name="mic_refused">אין ל-Blip גישה למיקרופון. אפשר לאשר אותה בהגדרות האפליקציה.</string>
 
-    <string name="channel_messages">הודעות</string>
+    <string name="sounds">צלילים</string>
+    <string name="sound_done">הסתיים</string>
+    <string name="sound_failed">נכשל</string>
+    <string name="sound_question">שאלה</string>
+    <string name="change">שינוי</string>
     <string name="channel_urgent">הודעות דחופות</string>
     <string name="channel_service">חיבור</string>
     <string name="service_connected">מחובר</string>

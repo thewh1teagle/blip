@@ -19,6 +19,10 @@ export interface FileRef {
   blob: string;
   type: string;
 }
+/** What happened. The phone decides how that sounds. */
+export const SOUNDS = ["done", "failed", "question"] as const;
+export type Sound = (typeof SOUNDS)[number];
+
 export interface Ask {
   kind: "ask";
   text: string;
@@ -31,6 +35,8 @@ export interface Ask {
   open?: string;
   urgent?: boolean;
   confirm?: boolean;
+  /** Without it the phone takes `question` for a question and `done` for the rest. */
+  sound?: Sound;
   sender?: string;
 }
 export interface Phone {

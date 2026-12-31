@@ -103,7 +103,11 @@
     <string name="mic_refused">Blip may not use the microphone. Allow it in the settings of the app.</string>
 
     <!-- Notification channels and the service -->
-    <string name="channel_messages">Messages</string>
+    <string name="sounds">Sounds</string>
+    <string name="sound_done">Finished</string>
+    <string name="sound_failed">Failed</string>
+    <string name="sound_question">Question</string>
+    <string name="change">Change</string>
     <string name="channel_urgent">Urgent messages</string>
     <string name="channel_service">Connection</string>
     <string name="service_connected">Connected</string>

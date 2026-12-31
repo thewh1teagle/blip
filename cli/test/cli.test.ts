@@ -72,6 +72,18 @@ test("a message without a question exits once the relay has it", async () => {
   assert.deepEqual({ text, open, urgent }, { text: "Done", open: "https://claude.ai/code/session_abc", urgent: true });
 });
 
+test("--sound says what happened, and an unknown one is wrong usage", async () => {
+  assert.equal((await run(w, ["Broken", "--sound", "failed"]).done).code, 0);
+  assert.equal((await run(w, ["Fine"]).done).code, 0);
+  await until(() => w.phone.received.length === 2);
+  assert.deepEqual(w.phone.received.map((q) => q.content.sound), ["failed", undefined]);
+  for (const bad of ["loud", ""]) {
+    const r = await run(w, ["Broken", `--sound=${bad}`]).done;
+    assert.deepEqual([r.stdout, r.code], ["", 64]);
+  }
+  assert.equal(permissionQuestion(request)?.sound, "question");
+});
+
 test("separate processes do not steal each other's answers", async () => {
   const all: Parameters<FakePhone["onAsk"]>[0][] = [];
   w.phone.onAsk = (q) => {

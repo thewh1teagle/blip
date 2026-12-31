@@ -10,10 +10,14 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Resources
 import android.graphics.drawable.Icon
+import android.media.AudioAttributes
+import android.media.Ringtone
+import android.media.RingtoneManager
 import android.net.Uri
 import android.view.Gravity
 import android.view.View
 import android.widget.RemoteViews
+import java.util.Locale
 
 /**
  * Shows messages as notifications. The rules:
@@ -24,19 +28,50 @@ import android.widget.RemoteViews
 class Notifier(private val app: App) {
     private val manager = app.getSystemService(NotificationManager::class.java)
 
+    private val soundAttributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+
     init { createChannels() }
 
     /** Again after a change of the language: that renames them. */
     fun createChannels() {
         fun channel(id: String, name: Int, importance: Int) = NotificationChannel(id, app.local.getString(name), importance)
+        // Whoever made the messages of an older version quieter does not want them loud again.
+        val importance = manager.getNotificationChannel(MESSAGES)?.takeIf { it.hasUserSetImportance() }?.importance ?: NotificationManager.IMPORTANCE_HIGH
         manager.createNotificationChannels(
-            listOf(
-                channel(MESSAGES, R.string.channel_messages, NotificationManager.IMPORTANCE_HIGH),
+            Sound.entries.map { channel(channelId(it), nameOf(it), importance).apply { setSound(fileOf(it), soundAttributes) } } + listOf(
                 channel(URGENT, R.string.channel_urgent, NotificationManager.IMPORTANCE_HIGH),
                 channel(SERVICE, R.string.channel_service, NotificationManager.IMPORTANCE_MIN).apply { setShowBadge(false) },
             ),
         )
         manager.deleteNotificationChannel("silent") // of version 0.1.0
+        manager.deleteNotificationChannel(MESSAGES) // until version 0.1.5
+    }
+
+    /** By name: Android keeps this address for as long as the channel exists, and the numbers of resources change with every build. */
+    private fun fileOf(sound: Sound) = Uri.parse("android.resource://${app.packageName}/raw/${sound.name.lowercase(Locale.ROOT)}")
+
+    /**
+     * Android takes the sound from the channel alone, and only the one channel "urgent" may pass Do Not Disturb. So an urgent
+     * message uses it only when it makes a difference, and otherwise sounds like what happened. A person who has changed the
+     * sound or the importance of "urgent" gets what they chose.
+     */
+    private fun channelOf(ask: Ask): String {
+        val own = channelId(ask.sound)
+        if (!ask.urgent) return own
+        val disturb = manager.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL
+        val changed = manager.getNotificationChannel(URGENT)?.let { it.hasUserSetSound() || it.hasUserSetImportance() } == true
+        val blocked = manager.getNotificationChannel(own)?.importance == NotificationManager.IMPORTANCE_NONE
+        return if (disturb && !changed && !blocked) own else URGENT
+    }
+
+    private var preview: Ringtone? = null
+
+    /** Plays what the person hears for [sound] now, which may be a sound of their own. False if that is nothing. */
+    fun play(sound: Sound): Boolean {
+        preview?.stop()
+        val channel = manager.getNotificationChannel(channelId(sound))?.takeIf { it.importance >= NotificationManager.IMPORTANCE_DEFAULT }
+        preview = channel?.sound?.let { RingtoneManager.getRingtone(app, it) }?.apply { audioAttributes = soundAttributes; play() }
+        return preview != null
     }
 
     /**
@@ -63,11 +98,13 @@ class Notifier(private val app: App) {
 
     fun remove(m: Message) = manager.cancel(TAG_MESSAGE, m.row)
 
-    private fun isShown(m: Message) = manager.activeNotifications.any { it.tag == TAG_MESSAGE && it.id == m.row }
+    private fun isShown(m: Message) = manager.activeNotifications.any {
+        it.tag == TAG_MESSAGE && it.id == m.row && it.notification.channelId != MESSAGES // those go away with their channel
+    }
 
     private fun build(m: Message): Notification {
         val ask = m.ask
-        val channel = if (ask.urgent) URGENT else MESSAGES
+        val channel = channelOf(ask)
         val title = ask.sender ?: m.computer
         val rtl = runsRtl(ask.text) ?: app.local.isRtl
         val turned = rtl != (Resources.getSystem().configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL)
@@ -212,6 +249,15 @@ class Notifier(private val app: App) {
         const val URGENT = "urgent"
         private const val SERVICE = "service"
         private const val MAX_ACTIONS = 3 // Android shows no more
+
+        /** A channel never changes its sound, so another file needs another id. */
+        fun channelId(sound: Sound) = "sound-${sound.name.lowercase(Locale.ROOT)}"
+
+        fun nameOf(sound: Sound) = when (sound) {
+            Sound.Done -> R.string.sound_done
+            Sound.Failed -> R.string.sound_failed
+            Sound.Question -> R.string.sound_question
+        }
 
         /** An expanded notification cuts a longer text, and next to an image there is only one line. */
         private fun isLong(ask: Ask) = ask.text.length > (if (ask.images.isEmpty()) 350 else 60) || ask.text.count { it == '\n' } > (if (ask.images.isEmpty()) 7 else 0)
