@@ -32,6 +32,7 @@ test("without a login, names the command for the person", async () => {
   assert.equal(report.status, "login_needed");
   assert.equal(next?.who, "person");
   assert.match(String(next?.command), /wrangler\S* login$/);
+  assert.equal(next?.ask_first, true);
 });
 
 test("changes nothing without --yes", async () => {
@@ -51,8 +52,9 @@ test("recognises its own relay by the newest version", async () => {
 
 test("never touches another Worker with the same name", async () => {
   const other = ok({ resources: { bindings: [{ name: "APK_URL" }] } });
-  const { report, calls } = await deploy(["--yes"], { whoami: loggedIn, deployments: live, versions: other });
+  const { report, calls, next } = await deploy(["--yes"], { whoami: loggedIn, deployments: live, versions: other });
   assert.equal(report.status, "name_taken");
+  assert.equal(next?.command, "blip relay deploy --name <name> --json");
   assert.ok(!calls.some(([c]) => c === "deploy"));
 });
 
@@ -85,6 +87,7 @@ test("on an old Node, asks before anything changes", async () => {
     assert.equal(report.status, "old_node");
     assert.equal(next?.ask_first, true);
     assert.match(String(next?.tell), /22\.18\.0/);
+    assert.doesNotMatch(String(next?.command), /relay deploy/); // or an agent would loop
     assert.equal(calls.length, 0);
   } finally {
     Object.defineProperty(process.versions, "node", version);
