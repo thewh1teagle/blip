@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blip: ask your phone from the command line</title>
+<meta name="description" content="Agents and scripts send interactive notifications to your Android phone and wait for your answer. End-to-end encrypted, without Google push.">
+<meta name="theme-color" content="#ffc422">
+<meta property="og:title" content="Blip">
+<meta property="og:description" content="Ask your phone from the command line. Tap an answer, and the script carries on.">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script src="demo.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="hero">
+  <header class="wrap top">
+    <a class="brand" href="./" aria-label="Blip home">
+      <svg viewBox="3 1.5 18.5 20.5" aria-hidden="true"><path d="M3.5 3A1 1 0 0 1 4.5 2L7.6 2A1 1 0 0 1 8.6 3L8.6 11.15A7.6 7.6 0 0 0 8.85 20L4.5 20A1 1 0 0 1 3.5 19Z"/><path d="M8.8 15.4A6.1 6.1 0 1 1 21 15.4A6.1 6.1 0 1 1 8.8 15.4Z"/></svg>
+      <span>Blip</span>
+    </a>
+    <nav aria-label="Main">
+      <a class="wide" href="#setup">Setup</a>
+      <a class="wide" href="#security">Security</a>
+      <a href="https://github.com/thewh1teagle/blip">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="main" class="wrap stage">
+    <div class="pitch">
+      <h1>Ask your phone from the command line.</h1>
+      <p class="lede">Your agent or script sends a question to your Android phone and waits. You tap an answer, and it carries on.</p>
+    </div>
+
+    <div class="term" role="group" aria-label="Terminal">
+      <p class="cmd"><span class="ps" aria-hidden="true">$</span> blip <span class="str">"Deploy to production?"</span> <span class="nb">--choices <span class="str">"yes,no,other"</span></span></p>
+      <p class="out"><span id="out" role="status"></span><span id="caret" class="caret" aria-hidden="true"></span></p>
+    </div>
+
+    <div class="phone" role="group" aria-label="Demo phone">
+      <div class="screen">
+        <p class="clock" aria-hidden="true">10:24</p>
+        <div class="note" id="note">
+          <p class="app"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 3A1 1 0 0 1 4.5 2L7.6 2A1 1 0 0 1 8.6 3L8.6 11.15A7.6 7.6 0 0 0 8.85 20L4.5 20A1 1 0 0 1 3.5 19Z"/><path d="M8.8 15.4A6.1 6.1 0 1 1 21 15.4A6.1 6.1 0 1 1 8.8 15.4Z"/></svg>Blip</p>
+          <p class="q">Deploy to production?</p>
+          <div class="acts" id="acts">
+            <button type="button" data-choice="yes">yes</button>
+            <button type="button" data-choice="no">no</button>
+            <button type="button" data-choice="other">other</button>
+          </div>
+          <form class="reply" id="reply" hidden>
+            <label class="sr" for="text">Your reply</label>
+            <input id="text" type="text" autocomplete="off" maxlength="60" placeholder="Reply">
+            <button type="submit">Send</button>
+          </form>
+          <div class="done" id="done" hidden>
+            <span id="said"></span>
+            <button type="button" id="again">Ask again</button>
+          </div>
+        </div>
+        <p class="hint" id="hint">Try it: tap an answer</p>
+        <noscript><style>#hint{display:none}</style></noscript>
+      </div>
+    </div>
+  </main>
+</div>
+
+<section id="setup" class="wrap split">
+  <div class="side">
+    <h2>Set it up once</h2>
+    <p>You need an Android phone and a computer with a terminal.</p>
+    <p><a class="btn" href="https://github.com/thewh1teagle/blip/releases/latest">Get the latest release</a></p>
+  </div>
+  <ol class="steps">
+    <li>
+      <h3>Install the command</h3>
+      <!-- ================================================================
+           FILL IN AT RELEASE: INSTALL COMMAND
+           The npm package is not published yet. Replace the paragraph below
+           with the real command, for example <pre><code>...</code></pre>
+           ================================================================ -->
+      <p class="todo">The install command will be here with the first release.</p>
+    </li>
+    <li>
+      <h3>Run setup</h3>
+      <pre><code>blip setup</code></pre>
+    </li>
+    <li>
+      <h3>Install the app on your phone</h3>
+      <p>It is an APK, a file you install directly.</p>
+    </li>
+    <li>
+      <h3>Scan the QR code</h3>
+      <p>This pairs the phone with your computer.</p>
+    </li>
+    <li>
+      <h3>Answer a test notification</h3>
+      <p>Setup sends a real one. When your answer comes back, you are done.</p>
+    </li>
+  </ol>
+</section>
+
+<section class="forms">
+  <div class="wrap">
+    <h2>Quick questions stay in the notification. Bigger ones open a card.</h2>
+    <div class="pair">
+      <figure>
+        <div class="scene" role="img" aria-label="A notification with a picture, an audio clip and two buttons: keep and redo.">
+          <div class="note">
+            <p class="app"><svg viewBox="0 0 24 24"><path d="M3.5 3A1 1 0 0 1 4.5 2L7.6 2A1 1 0 0 1 8.6 3L8.6 11.15A7.6 7.6 0 0 0 8.85 20L4.5 20A1 1 0 0 1 3.5 19Z"/><path d="M8.8 15.4A6.1 6.1 0 1 1 21 15.4A6.1 6.1 0 1 1 8.8 15.4Z"/></svg>Blip</p>
+            <p class="q">Use this cover and intro?</p>
+            <svg class="pic" viewBox="0 0 320 130" preserveAspectRatio="xMidYMid slice"><path fill="#f2dcb0" d="M0 0h320v130H0z"/><circle cx="226" cy="52" r="26" fill="#e2572b"/><path fill="#2f7a74" d="M0 92 70 44l58 46 40-28 74 48 78-34v54H0z"/><path fill="#0f4a48" d="M0 112l96-26 92 30 132-22v36H0z"/></svg>
+            <div class="audio"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg><i></i><span>0:12</span></div>
+            <div class="acts"><b>keep</b><b>redo</b></div>
+          </div>
+        </div>
+        <figcaption>Up to three choices, one image and one audio clip are answered right in the notification.</figcaption>
+      </figure>
+      <figure>
+        <div class="scene over" role="img" aria-label="A card over the screen with five choices, a text field and a microphone.">
+          <div class="card">
+            <p class="q">Which build should I ship?</p>
+            <ul><li>main</li><li class="on">beta</li><li>nightly</li><li>last stable</li><li>none</li></ul>
+            <div class="field"><span>Add a note</span><svg viewBox="0 0 24 24"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 0 0-7 0v5A3.5 3.5 0 0 0 12 15zM5 11.5h2a5 5 0 0 0 10 0h2a7 7 0 0 1-6 6.9V22h-2v-3.6a7 7 0 0 1-6-6.9z"/></svg></div>
+            <b class="send">Send</b>
+          </div>
+        </div>
+        <figcaption>Anything more opens a small card over whatever is on the screen.</figcaption>
+      </figure>
+    </div>
+    <dl class="opts">
+      <div><dt>Free reply</dt><dd>Type an answer, or say it.</dd></div>
+      <div><dt><code>--open</code></dt><dd>Send a link to open on the phone.</dd></div>
+      <div><dt><code>--urgent</code></dt><dd>Gets through quiet hours.</dd></div>
+      <div><dt><code>--confirm</code></dt><dd>Needs your fingerprint.</dd></div>
+      <div><dt>No answer</dt><dd>If you don’t answer in time, it means no.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="wrap split scripts">
+  <div class="side">
+    <h2>If it can run a command, it can ask you</h2>
+    <p>Blip waits for your tap and prints one line of JSON with <code>choice</code> and <code>text</code>. Use it from any agent, a shell script or a scheduled job.</p>
+    <p>For Claude Code, setup can also install a skill and a permission hook, so permission requests reach your phone.</p>
+  </div>
+  <pre class="code" tabindex="0" aria-label="Example shell script"><code>answer=$(blip <span class="str">"Deploy to production?"</span> \
+  --choices <span class="str">"yes,no"</span> --confirm |
+  jq -r .choice)
+
+if [ "$answer" = <span class="str">"yes"</span> ]; then
+  ./deploy.sh
+fi</code></pre>
+</section>
+
+<section id="security" class="dark">
+  <div class="wrap">
+    <h2>The relay can’t read your messages</h2>
+    <p class="intro">Messages are end-to-end encrypted between your computer and your phone. The relay in the middle, a Cloudflare Worker, sees only ciphertext.</p>
+    <ol class="route">
+      <li><h3>Your computer</h3><p>Deploy to production?</p></li>
+      <li class="mid"><h3>Relay</h3><p aria-label="Unreadable ciphertext">q7Xv0Rk2 mZ9dLw4T sY1eHb8U nC6pJf3A</p></li>
+      <li><h3>Your phone</h3><p>Deploy to production?</p></li>
+    </ol>
+    <ul class="facts">
+      <li><strong>No Google push.</strong> Notifications reach the phone without going through Google’s push service.</li>
+      <li><strong>Fingerprint when it matters.</strong> With <code>--confirm</code>, a tap alone is not enough.</li>
+      <li><strong>Silence is a no.</strong> A question nobody answers never turns into a yes.</li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p class="last">Blip is on GitHub.</p>
+    <p class="links"><a class="btn" href="https://github.com/thewh1teagle/blip/releases/latest">Latest release</a> <a class="btn line" href="https://github.com/thewh1teagle/blip">Source code</a></p>
+  </div>
+</footer>
+</body>
+</html>
