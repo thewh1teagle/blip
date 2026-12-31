@@ -80,11 +80,11 @@ Host to phone:
 ```json
 {"kind":"ask","text":"Deploy?","choices":["yes","no","other"],"multi":false,"reply":false,
  "images":[{"blob":"<id>","type":"image/png"}],"audio":[{"blob":"<id>","type":"audio/wav"}],
- "open":"https://example.com","urgent":false,"confirm":false,"sender":"my-project","ts":0}
+ "open":"https://example.com","urgent":false,"confirm":false,"sound":"question","sender":"my-project","ts":0}
 {"kind":"cancel","req":"<id>"}
 ```
 
-Only `kind`, `text` and `ts` are required. The message id is the id of the question, and `exp` is its deadline: the phone removes the buttons then. `cancel` means that the question was withdrawn or answered elsewhere. An `urgent` message can get through Do Not Disturb, but only after the person has allowed that in the Android settings. Everything else follows Do Not Disturb.
+Only `kind`, `text` and `ts` are required. The message id is the id of the question, and `exp` is its deadline: the phone removes the buttons then. `cancel` means that the question was withdrawn or answered elsewhere. An `urgent` message can get through Do Not Disturb, but only after the person has allowed that in the Android settings. Everything else follows Do Not Disturb. `sound` is `done`, `failed` or `question`: it says what happened, and the phone decides how that sounds. Without it, or with an unknown value, a question sounds like `question` and any other message like `done`.
 
 Phone to host:
 
