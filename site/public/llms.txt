@@ -1,0 +1,27 @@
+# Blip
+
+> Blip lets an agent or a script send a question to a person's Android phone and wait for the answer. It is one command, `blip`. Messages are end-to-end encrypted and do not use Google push.
+
+Status: in development. There is no release yet, so do not try to install it.
+
+## Use
+
+    blip "Deploy to production?" --choices "yes,no,other"
+
+The command waits and prints one line of JSON, for example `{"choice":"yes","text":""}`. No answer in time counts as no.
+
+- `--choices "a,b,c"`: buttons. `other` lets the person type or speak an answer
+- `--multi`: more than one choice
+- `--reply`: a free answer
+- `--image FILE`, `--audio FILE`: shown and played on the phone
+- `--open URL`: a link to open on the phone, for example to this session
+- `--urgent`: passes quiet hours
+- `--confirm`: shows the full command and needs a fingerprint
+- `--timeout SECONDS`: how long to wait
+
+Send a notification only when you finished, failed or need a decision.
+
+## Links
+
+- [Source and setup](https://github.com/thewh1teagle/blip): start with the README
+- [Protocol](https://github.com/thewh1teagle/blip/blob/main/docs/protocol.md): pairing, encryption and signed answers
