@@ -70,13 +70,14 @@ interface Flags {
 export async function deployRelay(o: DeployOptions, run: Wrangler = wrangler, waitMs = 90_000): Promise<Report> {
   const problem = nodeProblem();
   if (problem) {
-    return fail("old_node", `${problem}. After a yes, update Node the way this computer installs it. With a version manager such as nvm, install blip again under the new Node`, {
+    return fail("old_node", `${problem}. After a yes: update Node the way this computer installs it, check node --version, and install blip again if the command is missing. Only then run the deploy again`, {
       next: {
         step: "node",
         who: "person",
         ask_first: true,
-        command: "blip relay deploy --json",
-        tell: `Creating the relay needs Node 22.19 or newer; you have ${process.versions.node}. May I update Node?`,
+        command: "<the command that updates Node on this computer>",
+        tell: `Creating the relay needs a newer version of Node, a free program that Blip runs on: 22.19 or later, and you have ${process.versions.node}. May I update it?`,
+        then: "blip relay deploy --json",
         if_no: "blip relay --relay <URL> --json",
       },
     });
@@ -118,8 +119,9 @@ async function deploy(o: DeployOptions, flags: Flags, cwd: string, run: Wrangler
       next: {
         step: "login",
         who: "person",
+        ask_first: true,
         command: `npx --yes ${WRANGLER} login`,
-        tell: "Blip needs a small relay on your own Cloudflare account. The free plan is enough. A browser window opens: log in or create an account, and allow access.",
+        tell: "Blip needs a small relay on your own Cloudflare account. The free plan is enough. First log in at https://dash.cloudflare.com, or create a free account there and confirm your email. Tell me when you are logged in. Then a page opens where a tool named Wrangler asks for access: press Allow within two minutes.",
         then: `${command()} --json`,
       },
     });
@@ -145,7 +147,16 @@ async function deploy(o: DeployOptions, flags: Flags, cwd: string, run: Wrangler
   const present = await existing(name, at, run);
   if (present instanceof Error) return fail("failed", `could not check whether the name "${name}" is free: ${present.message}`);
   if (present === "other") {
-    return fail("name_taken", `the account already has a different Worker named "${name}". It was not touched. Choose another name with --name`, { account });
+    return fail("name_taken", `the account already has a different Worker named "${name}". It was not touched`, {
+      account,
+      next: {
+        step: "name",
+        who: "person",
+        ask_first: true,
+        command: `blip relay deploy --name <name>${flags.account ? ` --account ${flags.account}` : ""} --json`,
+        tell: `Your Cloudflare account already has something else named "${name}", and I leave it alone. May I use another name for the relay, for example "blip-relay-2"?`,
+      },
+    });
   }
 
   if (!flags.yes) {
@@ -171,9 +182,10 @@ async function deploy(o: DeployOptions, flags: Flags, cwd: string, run: Wrangler
       next: {
         step: "subdomain",
         who: "person",
+        ask_first: true,
         open: `https://dash.cloudflare.com/${account.id}/workers/onboarding`,
         command: `${command()} --yes --json`,
-        tell: `Open https://dash.cloudflare.com/${account.id}/workers/onboarding once, so that Cloudflare gives your account a workers.dev address. Tell me when it is done.`,
+        tell: `Open https://dash.cloudflare.com/${account.id}/workers/onboarding and follow the page until your account has an address that ends in workers.dev. If it asks for a name, any free name will do. Tell me when you have the address.`,
       },
     });
   }

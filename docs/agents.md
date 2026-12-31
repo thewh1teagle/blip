@@ -4,13 +4,15 @@ Every command is safe to run again, never waits for keyboard input, and prints o
 
 ## Steps
 
-1. Check `node --version`.
+1. Ask whether the person has an Android phone with Android 12 or later. Blip does not work on an iPhone. They also need a Cloudflare account, and the free plan is enough. They can create it on the way.
+
+2. Check `node --version`. Node is a free program that Blip runs on.
 
    - 22.19 or later: go on.
    - 22.18: ask whether the person already has a Blip relay. If they do, go on. If not, ask whether you may update Node.
    - Older: ask whether you may update Node.
 
-2. Install the command:
+3. Install the command:
 
    ```bash
    npm install -g https://github.com/thewh1teagle/blip/releases/latest/download/blip-notify.tgz
@@ -18,23 +20,25 @@ Every command is safe to run again, never waits for keyboard input, and prints o
 
    On a permission error, do not use sudo. Ask how they install global npm packages.
 
-3. Run `blip setup --json` and follow `next`. Repeat until `status` is `complete`.
+4. Run `blip setup --json` and follow `next`. Repeat until `status` is `complete`. If it asks about a relay and the person already told you, use that answer.
 
-4. `optional` then lists the skill and the permission hook. The hook changes the person's settings, so install it only after a clear yes.
+5. `optional` then lists the skill and the permission hook. Both are only for Claude Code. Ask about each one separately. The hook changes the person's settings, so install it only after a clear yes.
 
-5. Say that Blip is ready, and what you installed.
+6. Say that Blip is ready, and what you installed.
 
 ## How to follow `next`
 
 | Field | What to do |
 |---|---|
 | `tell` | Say it to the person, in their language |
-| `ask_first` | Run `command` only after a yes. After a no, use `if_no` |
-| `command` | Run it. Replace anything in `<…>` with what the person said |
+| `ask_first` | Run `command` only after a yes. After a no, use `if_no`. If it contains `<URL>`, use it only if the person gave you an address, and stop otherwise |
+| `command` | Run it. Replace anything in `<…>` with the person's answer or with what fits this computer |
 | `then` | Run it after `command` has finished |
 | `open` | A page that the person has to open in a browser |
 
 If the output of another command has its own `next`, follow that first. If `ok` is false and there is no `next`, read `message`, then run `blip doctor --json`. Each problem has a `fix`.
+
+The Cloudflare login waits for the browser, so run it in the background. It gives up after two minutes. Then ask whether the person is ready and run it again.
 
 `blip pair --wait` can take 9 minutes. Run it in the background, or with a time limit of at least 10 minutes. After a timeout the old code no longer works: run `blip setup --json` again, and the person scans the new code.
 
@@ -61,4 +65,4 @@ blip skill uninstall
 npm uninstall -g blip-notify
 ```
 
-Then delete `~/.config/blip`. If the hook was installed, a copy of the earlier settings is in `~/.claude`, in a file whose name starts with `settings.json.blip-backup-`. Ask before you delete it. Last, the person uninstalls the app on the phone. The relay stays in the person's Cloudflare account until they delete it there.
+Then delete `~/.config/blip`. If the hook was installed, copies of the earlier settings are in `~/.claude`, or in `CLAUDE_CONFIG_DIR` if that is set. Their names start with `settings.json.blip-backup-`. Ask before you delete them. Last, the person uninstalls the app on the phone. The relay stays in the person's Cloudflare account until they delete it there.
