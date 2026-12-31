@@ -8,8 +8,10 @@ import android.app.RemoteInput
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.res.Resources
 import android.graphics.drawable.Icon
 import android.net.Uri
+import android.view.View
 
 /**
  * Shows messages as notifications. The rules:
@@ -68,8 +70,8 @@ class Notifier(private val app: App) {
         val builder = Notification.Builder(app, channel)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(app.getColor(R.color.brand))
-            .setContentTitle(title)
-            .setContentText(ask.text)
+            .setContentTitle(if (app.local.isRtl) "\u200F$title" else title)
+            .setContentText(ask.shown)
             .setSubText(m.computer.takeIf { it != title })
             .setWhen(m.received).setShowWhen(true)
             .setOnlyAlertOnce(true)
@@ -86,7 +88,7 @@ class Notifier(private val app: App) {
             Status.Cancelled -> app.local.getString(R.string.cancelled)
         }
         if (done != null) {
-            builder.setContentText(done).setStyle(Notification.BigTextStyle().bigText("$done\n${ask.text}")).setAutoCancel(true)
+            builder.setContentText(done).setStyle(Notification.BigTextStyle().bigText("$done\n${ask.shown}")).setAutoCancel(true)
             if (m.status == Status.Answered && (m.delivery == Delivery.Sent || m.delivery == Delivery.Delivered)) builder.setTimeoutAfter(6_000)
             return builder.build()
         }
@@ -97,7 +99,7 @@ class Notifier(private val app: App) {
         )
         val image = ask.images.singleOrNull()?.let { decodeImage(app.store.file(m.room, it), 1024) }
         builder.setStyle(
-            if (image != null) Notification.BigPictureStyle().bigPicture(image).setSummaryText(ask.text) else Notification.BigTextStyle().bigText(ask.text),
+            if (image != null) Notification.BigPictureStyle().bigPicture(image).setSummaryText(ask.shown) else Notification.BigTextStyle().bigText(ask.shown),
         )
         if (image != null) builder.setLargeIcon(image)
 
@@ -108,9 +110,10 @@ class Notifier(private val app: App) {
         val answers = if (fitsNotification(ask, slots = MAX_ACTIONS - listOfNotNull(play).size)) answers(m) else emptyList()
         if (ask.isQuestion) {
             builder.setOngoing(false)
-            play?.let { builder.addAction(it.build()) }
-            answers.ifEmpty { listOf(action(null, app.local.getString(if (ask.confirm) R.string.review else R.string.answer), card(m))) }
-                .forEach { builder.addAction(it.build()) }
+            val buttons = listOfNotNull(play) + answers.ifEmpty { listOf(action(null, app.local.getString(if (ask.confirm) R.string.review else R.string.answer), card(m))) }
+            // Android orders the buttons by the language of the phone, which may run the other way than that of the app.
+            val turned = app.local.isRtl != (Resources.getSystem().configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL)
+            for (button in if (turned) buttons.reversed() else buttons) builder.addAction(button.build())
         } else {
             builder.setAutoCancel(true)
             play?.let { builder.addAction(it.build()) }

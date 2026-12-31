@@ -3,6 +3,7 @@ package io.github.thewh1teagle.blip
 import android.content.Context
 import android.content.res.Configuration
 import android.os.LocaleList
+import android.view.View
 import java.util.Locale
 
 /** The context in the language chosen in the app, or in that of the phone if none was chosen. */
@@ -24,3 +25,16 @@ fun Context.choiceLabel(choice: String): String = when (choice.trim().lowercase(
     "no" -> getString(R.string.choice_no)
     else -> choice
 }
+
+val Context.isRtl get() = resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+
+private const val RLM = "\u200F"
+
+/** [text] with every mostly right-to-left line running that way, also if it starts with a Latin word, as in "Blip עודכן". */
+fun directed(text: String): String = text.lineSequence().joinToString("\n") { line ->
+    val rtl = line.count { Character.getDirectionality(it) in listOf(Character.DIRECTIONALITY_RIGHT_TO_LEFT, Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC) }
+    if (rtl > 0 && rtl * 2 > line.count(Char::isLetter)) RLM + line else line
+}
+
+/** The text to show. A `confirm` question stays exactly as it was sent. */
+val Ask.shown get() = if (confirm) text else directed(text)

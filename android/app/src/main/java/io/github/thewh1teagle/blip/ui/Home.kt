@@ -62,6 +62,7 @@ import io.github.thewh1teagle.blip.Pairing
 import io.github.thewh1teagle.blip.R
 import io.github.thewh1teagle.blip.Status
 import io.github.thewh1teagle.blip.app
+import io.github.thewh1teagle.blip.shown
 import io.github.thewh1teagle.blip.update.Step
 import io.github.thewh1teagle.blip.update.UpdateState
 import io.github.thewh1teagle.blip.update.Updater
@@ -143,7 +144,7 @@ private fun OpenQuestion(m: Message) {
     ) {
         Text("${m.ask.sender ?: m.computer} · ${ago(m)}", style = MaterialTheme.typography.bodySmall, color = Ink.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(4.dp))
-        Text(m.ask.text, style = MaterialTheme.typography.titleMedium, color = Ink, maxLines = 4, overflow = TextOverflow.Ellipsis)
+        Text(m.ask.shown, style = MaterialTheme.typography.titleMedium, color = Ink, maxLines = 4, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(14.dp))
         Text(
             stringResource(if (m.ask.confirm) R.string.review else R.string.answer),
@@ -157,7 +158,7 @@ private fun Past(m: Message) {
     val context = LocalContext.current
     Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { context.startActivity(CardActivity.intent(context, m)) }.padding(vertical = 10.dp)) {
         Text("${m.ask.sender ?: m.computer} · ${ago(m)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(m.ask.text, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(m.ask.shown, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (m.status != Status.Info) Text(
             statusText(m), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
             color = if (m.status == Status.Answered) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
