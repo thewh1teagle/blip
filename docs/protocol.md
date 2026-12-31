@@ -80,11 +80,14 @@ Host to phone:
 ```json
 {"kind":"ask","text":"Deploy?","choices":["yes","no","other"],"multi":false,"reply":false,
  "images":[{"blob":"<id>","type":"image/png"}],"audio":[{"blob":"<id>","type":"audio/wav"}],
- "open":"https://example.com","urgent":false,"confirm":false,"sound":"question","sender":"my-project","ts":0}
+ "open":"https://example.com","links":[{"url":"https://example.com","label":"Report"}],
+ "urgent":false,"confirm":false,"sound":"question","sender":"my-project","ts":0}
 {"kind":"cancel","req":"<id>"}
 ```
 
 Only `kind`, `text` and `ts` are required. The message id is the id of the question, and `exp` is its deadline: the phone removes the buttons then. `cancel` means that the question was withdrawn or answered elsewhere. An `urgent` message can get through Do Not Disturb, but only after the person has allowed that in the Android settings. Everything else follows Do Not Disturb. `sound` is `done`, `failed` or `question`: it says what happened, and the phone decides how that sounds. Without it, or with an unknown value, a question sounds like `question` and any other message like `done`.
+
+`links` holds 1 to 3 links, `http` or `https` only. A `label` is optional, has at most 25 characters, and no control or direction characters. `open` is the older field for a single link: it equals the first `url`, and an app that knows `links` ignores it when `links` is valid. A label must not hide where a link goes, so the card shows the host beside it. In the notification, answers come first, then links while there is room. A question with `confirm` shows its links only in the card, and its text stays plain. In other messages, `http` and `https` addresses in the text can be tapped in the card.
 
 Phone to host:
 
