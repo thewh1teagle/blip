@@ -34,10 +34,10 @@ export interface Report {
 const PAIR_WAIT_S = 540; // below the 10 minutes that Claude Code gives a command at most
 const { printable } = pairing;
 
-/** What is wrong with this version of Node, if anything. */
+/** Whether this Node is too old for `blip relay deploy`. Everything else runs on Node 22.18. */
 export function nodeProblem(version = process.versions.node): string | undefined {
   const [major, minor] = version.split(".").map(Number);
-  return major > 22 || (major === 22 && minor >= 19) ? undefined : `this is Node ${version}, but blip needs Node 22.19 or newer`;
+  return major > 22 || (major === 22 && minor >= 19) ? undefined : `blip relay deploy needs Node 22.19 or newer, and this is ${version}`;
 }
 
 export function paired(dir: string): Config | undefined {
@@ -252,7 +252,7 @@ export async function doctorStep(dir = configDir(), waitMs = 10_000): Promise<Re
 
 async function inspect(dir: string, waitMs: number, add: (name: string, ok: boolean, detail: string, fix?: string) => void): Promise<void> {
   const old = nodeProblem();
-  add("node", !old, old ?? process.versions.node, "Install a newer Node from https://nodejs.org, then install blip again.");
+  add("node", true, `${process.versions.node}${old ? ` (enough, but ${old})` : ""}`);
 
   let config: Config;
   try {

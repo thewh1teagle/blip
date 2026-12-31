@@ -88,7 +88,7 @@ export async function start(
   const fresh = !state;
   if (!state) {
     const name = hostname().replace(/\.local$/, "");
-    state = { relay, room: p.newRoom(), key: p.newKey(), ...p.newEcdh(), name, expires: Date.now() + o.validMs };
+    state = { relay, room: p.newRoom(), key: p.newKey(), ...p.newEcdh(), name, expires: 0 };
     // The first token a room sees owns it, so connect before anyone can see the QR.
     const link = new HostLink({ relay, room: state.room, token: p.pairingKeys(state.key).token });
     try {
@@ -96,6 +96,7 @@ export async function start(
     } finally {
       await link.close();
     }
+    state.expires = Date.now() + o.validMs;
   }
   // Written only when something is new: a wait() in another process may be saving the phone right now.
   if (o.picture && !(state.png && existsSync(state.png))) {
