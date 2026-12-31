@@ -70,9 +70,10 @@ class CardActivity : ComponentActivity() {
         problem = null
         sending = false
         target = room!! to id!!
-        if (fresh && intent.getBooleanExtra(EXTRA_OPEN, false)) message.ask.open?.let {
-            app.notifier.remove(message)
-            openLink(it)
+        if (fresh) message.ask.allLinks.getOrNull(intent.getIntExtra(EXTRA_LINK, -1))?.let {
+            // A question still waits for its answer, and other links may still be wanted.
+            if (!message.ask.isQuestion && message.ask.allLinks.size == 1) app.notifier.remove(message)
+            openLink(it.url)
             finish()
         }
     }
@@ -145,11 +146,12 @@ class CardActivity : ComponentActivity() {
     }
 
     companion object {
-        private const val EXTRA_OPEN = "open"
+        private const val EXTRA_LINK = "link"
         const val MICROPHONE = Manifest.permission.RECORD_AUDIO
 
-        fun intent(context: Context, m: Message, open: Boolean = false): Intent = Intent(context, CardActivity::class.java)
-            .putExtra(LinkService.EXTRA_ROOM, m.room).putExtra(LinkService.EXTRA_ID, m.id).putExtra(EXTRA_OPEN, open)
+        /** With [link], the number of a link, it opens that one instead of the card. */
+        fun intent(context: Context, m: Message, link: Int? = null): Intent = Intent(context, CardActivity::class.java)
+            .putExtra(LinkService.EXTRA_ROOM, m.room).putExtra(LinkService.EXTRA_ID, m.id).putExtra(EXTRA_LINK, link ?: -1)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 }

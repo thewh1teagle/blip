@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -88,11 +89,28 @@ fun MainButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = t
 ) { ButtonContent(text, icon) }
 
 @Composable
-fun ChoiceButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, icon: Int? = null, onClick: () -> Unit) = OutlinedButton(
+fun ChoiceButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, icon: Int? = null, onClick: () -> Unit) =
+    LinedButton(modifier, enabled, onClick) { ButtonContent(text, icon) }
+
+/** [host] is where a link with a label goes. It is never cut, because its end is what counts. */
+@Composable
+fun LinkButton(text: String, host: String?, onClick: () -> Unit) = LinedButton(Modifier, true, onClick) {
+    Icon(painterResource(R.drawable.ic_open), null, Modifier.padding(end = 10.dp).size(22.dp))
+    Column(Modifier.weight(1f, fill = false), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+        if (host != null) Text(
+            host, style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr),
+            color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun LinedButton(modifier: Modifier, enabled: Boolean, onClick: () -> Unit, content: @Composable RowScope.() -> Unit) = OutlinedButton(
     onClick, modifier.fillMaxWidth().heightIn(min = 54.dp), enabled, MaterialTheme.shapes.medium,
     ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline), contentPadding = inside,
-) { ButtonContent(text, icon) }
+    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline), contentPadding = inside, content = content,
+)
 
 @Composable
 fun QuietButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) =

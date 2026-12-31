@@ -109,6 +109,10 @@ fun Card(m: Message, activity: CardActivity, problem: String?, sending: Boolean)
                 m.ask.images.forEach { Picture(m, it) }
                 m.ask.audio.forEachIndexed { n, ref -> Sound(m, ref, stringResource(R.string.recording_n, n + 1)) }
                 m.ask.open?.let { link -> ChoiceButton(link, icon = R.drawable.ic_open) { activity.openLink(link) } }
+                for (link in m.ask.links) {
+                    val host = link.host ?: continue
+                    LinkButton(link.label ?: stringResource(R.string.open_host, host), host.takeIf { link.label != null }) { activity.openLink(link.url) }
+                }
                 Spacer(Modifier.height(4.dp))
                 when {
                     m.status == Status.Info -> {}

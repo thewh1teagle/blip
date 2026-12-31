@@ -72,6 +72,29 @@ test("a message without a question exits once the relay has it", async () => {
   assert.deepEqual({ text, open, urgent }, { text: "Done", open: "https://claude.ai/code/session_abc", urgent: true });
 });
 
+test("--open takes up to three links, with or without a label", async () => {
+  const env = { CLAUDE_CODE_REMOTE_SESSION_ID: "cse_abc" };
+  const session = "https://claude.ai/code/session_abc";
+  const urls = ["https://a.example/x?y=1", "Listen=https://b.example/?a=b", "Session=session"];
+  assert.equal((await run(w, ["Done", ...urls.flatMap((u) => ["--open", u])], { env }).done).code, 0);
+  assert.equal((await run(w, ["Done", "--open", "Session=session"], { env: { CLAUDE_CODE_REMOTE_SESSION_ID: "" } }).done).code, 0);
+  await until(() => w.phone.received.length === 2);
+  const [first, second] = w.phone.received.map((q) => q.content);
+  assert.deepEqual(first.links, [{ url: "https://a.example/x?y=1" }, { url: "https://b.example/?a=b", label: "Listen" }, { url: session, label: "Session" }]);
+  assert.equal(first.open, "https://a.example/x?y=1");
+  assert.deepEqual([second.links, second.open], [undefined, undefined]);
+
+  const label = "x".repeat(25);
+  assert.equal((await run(w, ["Done", "--open", `${label}=https://a.example`]).done).code, 0);
+  const bad = ["", "a.example", "=https://a.example", " =https://a.example", `${label}x=https://a.example`, "a\u202eb=https://a.example", "a\nb=https://a.example",
+    "App=claude://chat", "App=javascript:alert(1)", "Session = session", "https://a.example/a b", "https://"];
+  for (const value of bad) {
+    const r = await run(w, ["Go?", "--choices", "yes,no", `--open=${value}`]).done;
+    assert.deepEqual([value, r.stdout, r.code], [value, "", 64]);
+  }
+  assert.equal((await run(w, ["Done", ...Array(4).fill("--open=https://a.example")]).done).code, 64);
+});
+
 test("--sound says what happened, and an unknown one is wrong usage", async () => {
   assert.equal((await run(w, ["Broken", "--sound", "failed"]).done).code, 0);
   assert.equal((await run(w, ["Fine"]).done).code, 0);

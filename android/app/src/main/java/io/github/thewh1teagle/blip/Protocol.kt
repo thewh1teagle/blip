@@ -133,6 +133,12 @@ class PairingLink private constructor(val relay: String, val room: String, val k
 
 class FileRef(val blob: String, val type: String)
 
+/** A link of a message. A [label] is only what the computer calls it: [host] is where it goes. */
+class Link(val url: String, val label: String? = null) {
+    /** Null for a link to another app. */
+    val host: String? get() = if (isWebLink(url)) URI(url).host else null
+}
+
 /** What happened. Each has a notification channel, where the person decides how it sounds. */
 enum class Sound { Done, Failed, Question }
 
@@ -144,6 +150,8 @@ class Ask(
     val reply: Boolean,
     val images: List<FileRef>,
     val audio: List<FileRef>,
+    val links: List<Link>,
+    /** The single link of older computers, which may also lead to another app. Null if there are [links]. */
     val open: String?,
     val urgent: Boolean,
     val confirm: Boolean,
@@ -155,6 +163,7 @@ class Ask(
     val buttons get() = choices.filter { it != OTHER }
     val free get() = reply || OTHER in choices
     val isQuestion get() = choices.isNotEmpty() || reply
+    val allLinks get() = links.ifEmpty { listOfNotNull(open?.let(::Link)) }
     val sound get() = said ?: if (isQuestion) Sound.Question else Sound.Done
 
     fun freeReply(text: String, checked: List<String> = emptyList()) =
@@ -164,15 +173,20 @@ class Ask(
         const val OTHER = "other"
         private const val MAX_FILES = 10
         private const val MAX_CHOICES = 50
+        private const val MAX_LINKS = 3
+        private const val MAX_LABEL = 25
 
-        fun parse(json: JSONObject) = Ask(
+        fun parse(json: JSONObject) = parse(json, links(json.optJSONArray("links")))
+
+        private fun parse(json: JSONObject, links: List<Link>) = Ask(
             text = json.getString("text").replace("\u202D", "[LRO]").replace("\u202E", "[RLO]"), // these can make a text read as another one
             choices = json.optJSONArray("choices").strings().filter { it.isNotBlank() }.distinct().take(MAX_CHOICES),
             multi = json.optBoolean("multi"),
             reply = json.optBoolean("reply"),
             images = files(json.optJSONArray("images"), "image/"),
             audio = files(json.optJSONArray("audio"), "audio/"),
-            open = json.string("open")?.takeIf(::isSafeLink),
+            links = links,
+            open = if (links.isEmpty()) json.string("open")?.takeIf(::isSafeLink) else null,
             urgent = json.optBoolean("urgent"),
             confirm = json.optBoolean("confirm"),
             said = Sound.entries.find { it.name.lowercase(Locale.ROOT) == json.string("sound") },
@@ -185,6 +199,22 @@ class Ask(
             .mapNotNull { FileRef(it.string("blob") ?: return@mapNotNull null, it.string("type") ?: "") }
             .filter { Protocol.isId(it.blob) && it.type.startsWith(type) }
             .take(MAX_FILES)
+
+        /** All of them, or none if anything is wrong with one. */
+        private fun links(array: JSONArray?): List<Link> {
+            if (array == null || array.length() > MAX_LINKS) return emptyList()
+            return (0 until array.length()).map { link(array.optJSONObject(it)) ?: return emptyList() }
+        }
+
+        private fun link(json: JSONObject?): Link? {
+            val url = json?.string("url")?.takeIf(::isWebLink) ?: return null
+            if (json.isNull("label")) return Link(url)
+            val label = json.opt("label") as? String ?: return null
+            if (label.length > MAX_LABEL || label.any { it.isISOControl() || it in "\u2028\u2029" || it in DIRECTION }) return null
+            return Link(url, label.ifBlank { null })
+        }
+
+        private const val DIRECTION = "\u061C\u200E\u200F\u202A\u202B\u202C\u202D\u202E\u2066\u2067\u2068\u2069"
 
         private fun JSONArray?.strings() = (0 until (this?.length() ?: 0)).mapNotNull { this?.opt(it) as? String }
         private fun JSONObject.string(name: String) = (opt(name) as? String)?.takeIf { it.isNotBlank() }
@@ -222,3 +252,6 @@ fun isSafeLink(link: String): Boolean {
     if (scheme == "http" || scheme == "https") return runCatching { !URI(link).host.isNullOrEmpty() }.getOrDefault(false)
     return scheme !in BLOCKED
 }
+
+/** A link for the browser. */
+fun isWebLink(link: String) = isSafeLink(link) && link.substringBefore(':').lowercase(Locale.ROOT) in setOf("http", "https")

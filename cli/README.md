@@ -10,8 +10,11 @@ Sends interactive notifications to your Android phone from scripts and agents. m
     blip "Backup finished"
     blip "Deploy version 2?" --choices "yes,no,other" --timeout 600
     blip "Delete the old database?" --confirm
+    blip "The report is ready" --open "Report=https://example.com/report" --open Session=session
 
 A question waits for the answer and prints one JSON line, `{"choice":"yes","text":""}`. Everything else goes to stderr. With `--multi`, `choice` is a list. A voice reply adds `audio`, the path of a private file. Run `blip --help` for all options.
+
+`--open` adds a link, up to 3 times: `URL`, or `Label=URL` with a label of at most 25 characters. `session` in place of the URL is the current Claude Code session. The notification shows as many links as fit beside the answers. The card in the app shows all of them, with the host next to each label. An app before 0.1.7 shows only the first link.
 
 **No answer means no.** A timeout or an error prints `{"choice":"no","text":""}`. The exit code is 0 only for a real answer that is not `no` or `other`:
 

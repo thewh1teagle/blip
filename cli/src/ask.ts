@@ -13,7 +13,7 @@ export interface Question {
   reply?: boolean;
   images?: string[]; // paths
   audio?: string[]; // paths
-  open?: string;
+  links?: p.Link[];
   urgent?: boolean;
   confirm?: boolean;
   sound?: p.Sound;
@@ -78,7 +78,7 @@ function prepare(q: Question) {
   const images = readFiles(q.images, "image");
   const audio = readFiles(q.audio, "audio");
   const refs = (files: LocalFile[]) => (files.length ? files.map((f) => ({ blob: f.id, type: f.type })) : undefined);
-  const ask: p.Ask = { kind: "ask", ...q, images: refs(images), audio: refs(audio), ts: Date.now() };
+  const ask: p.Ask = { kind: "ask", ...q, images: refs(images), audio: refs(audio), open: q.links?.[0]?.url, ts: Date.now() };
   const plain = Buffer.from(JSON.stringify(ask));
   if (Math.ceil(((plain.length + p.SEAL_OVERHEAD) * 4) / 3) > p.MAX_BODY) throw new UsageError("the text is too long");
   return { plain, files: [...images, ...audio] };

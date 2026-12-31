@@ -48,6 +48,7 @@ export function permissionQuestion(input: Record<string, unknown>, env = process
   if (typeof command === "string") parts.push(command);
   else if (command !== undefined) Object.assign(rest, { command });
   if (Object.keys(rest).length) parts.push(JSON.stringify(rest, null, 2));
+  const session = sessionLink(env);
   const text = reveal(parts.join("\n\n"));
   if (text.length > MAX_HOOK_TEXT) return undefined; // nobody reads that on a phone
   return {
@@ -56,7 +57,7 @@ export function permissionQuestion(input: Record<string, unknown>, env = process
     confirm: true,
     urgent: true,
     sound: "question",
-    open: sessionLink(env),
+    links: session ? [{ url: session }] : undefined,
     sender: typeof cwd === "string" ? basename(cwd) : "Claude Code",
   };
 }
@@ -217,7 +218,7 @@ A question waits for \`--timeout\` seconds (default 300). Give the command more 
 | \`--reply\` | free text or voice reply |
 | \`--confirm\` | shows the full text and needs a fingerprint. Use it for what cannot be undone |
 | \`--image FILE\`, \`--audio FILE\` | attach a file, up to 10 MB |
-| \`--open URL\` | link to open. \`session\` is this Claude Code session, if it has a link |
+| \`--open URL\`, \`--open "Label=URL"\` | link to open, up to 3 times. A label has at most 25 characters. \`session\` is this Claude Code session, if it has a link: \`--open "Report=https://example.com/r" --open Session=session\` |
 | \`--sound done\|failed\|question\` | what happened, which decides the sound. Use \`failed\` for a failure. The default fits the rest: \`question\` if it waits for an answer, otherwise \`done\` |
 | \`--urgent\` | can get through Do Not Disturb, if the person allowed it. Rarely right |
 

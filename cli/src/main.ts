@@ -10,7 +10,7 @@ import { installHook, installSkill, runHook, sessionLink, uninstallHook, uninsta
 import { chosenRelay, configDir, configFile, isExposed, loadReady } from "./config.ts";
 import { guide, isYes, pairInTerminal, type Terminal } from "./guided.ts";
 import { expire, Interrupted } from "./pairing.ts";
-import { MAX_AGE_MS, SOUNDS } from "./protocol.ts";
+import { type Link, MAX_AGE_MS, MAX_LABEL, MAX_LINKS, SOUNDS } from "./protocol.ts";
 import { deployRelay } from "./relay-deploy.ts";
 import { doctorStep, EXIT, HOOK_TELL, nextStep, pairStart, pairWait, relayStep, type Report, setupReport, testSeen, testStep } from "./steps.ts";
 
@@ -39,7 +39,8 @@ Options that wait for an answer:
 
 Other options:
   --image FILE, --audio FILE  Attach a file, up to 10 MB. Can be repeated
-  --open URL                  Link to open. "session" links to the current Claude Code session
+  --open URL, --open "Label=URL"  Link to open, up to 3. A label has at most 25 characters.
+                              "session" as the URL links to the current Claude Code session
   --sound done|failed|question  What happened, which the phone turns into a sound. Default:
                               question if it waits for an answer, otherwise done
   --urgent                    Can get through Do Not Disturb, if the person allowed it in the app
@@ -74,7 +75,7 @@ function parse(argv: string[]) {
         reply: { type: "boolean" },
         image: { type: "string", multiple: true },
         audio: { type: "string", multiple: true },
-        open: { type: "string" },
+        open: { type: "string", multiple: true },
         urgent: { type: "boolean" },
         confirm: { type: "boolean" },
         sound: { type: "string" },
@@ -100,15 +101,31 @@ async function readStdin(): Promise<string> {
   return Buffer.concat(chunks).toString("utf8");
 }
 
-function link(value: string | undefined): string | undefined {
-  if (value === undefined) return undefined;
-  if (value === "session") {
-    const url = sessionLink();
-    if (!url) note("this session has no link, so the message has none");
-    return url;
+// Control characters and line breaks, and those that change the direction of a text.
+const HIDDEN = /[\p{Cc}\u2028\u2029\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/u;
+
+/** Reads one --open: `URL`, `session`, `Label=URL` or `Label=session`. Undefined if this session has no link. */
+function link(value: string): Link | undefined {
+  const plain = value === "session" || /^https?:\/\//i.test(value);
+  const at = plain ? -1 : value.indexOf("=");
+  const label = at < 0 ? undefined : value.slice(0, at);
+  const url = value.slice(at + 1);
+  if (label !== undefined && (!label.trim() || label.length > MAX_LABEL || HIDDEN.test(label))) {
+    throw new UsageError(`--open needs a label of 1 to ${MAX_LABEL} plain characters before the "="`);
   }
-  if (!/^https?:\/\//i.test(value) || !URL.canParse(value)) throw new UsageError("--open needs an http or https address");
-  return value;
+  if (url === "session") {
+    const session = sessionLink();
+    if (!session) note("this session has no link, so the message goes without it");
+    return session ? { url: session, label } : undefined;
+  }
+  if (!/^https?:\/\//i.test(url) || /[\s\p{Cc}]/u.test(url) || !URL.canParse(url)) throw new UsageError("--open needs an http or https address");
+  return { url, label };
+}
+
+function links(values: string[] = []): Link[] | undefined {
+  if (values.length > MAX_LINKS) throw new UsageError(`--open can be used at most ${MAX_LINKS} times`);
+  const found = values.map(link).filter((l) => l !== undefined);
+  return found.length ? found : undefined;
 }
 
 async function readQuestion(argv: string[]): Promise<{ q: Question; waits: boolean; timeoutMs: number }> {
@@ -134,7 +151,7 @@ async function readQuestion(argv: string[]): Promise<{ q: Question; waits: boole
     reply: v.reply,
     images: v.image,
     audio: v.audio,
-    open: link(v.open),
+    links: links(v.open),
     urgent: v.urgent,
     confirm: v.confirm,
     sound,

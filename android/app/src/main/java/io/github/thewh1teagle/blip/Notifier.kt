@@ -21,8 +21,10 @@ import java.util.Locale
 
 /**
  * Shows messages as notifications. The rules:
- * - A notification has buttons only if it also shows everything that is being asked. Otherwise its one button opens the card.
- * - `confirm` never has buttons here.
+ * - A notification has answer buttons only if it also shows everything that is being asked. Otherwise one button opens the card.
+ * - A tap on the text always opens the card. Only the button of a link opens a link.
+ * - Links come after the answers, while there is room. The card has all of them.
+ * - `confirm` never has answers or links here.
  * - Every button needs an unlocked phone, and a locked one shows the text only if the user lets it show private content.
  */
 class Notifier(private val app: App) {
@@ -151,19 +153,19 @@ class Notifier(private val app: App) {
             action(if (playing) R.drawable.ic_stop else R.drawable.ic_play, app.local.getString(if (playing) R.string.stop else R.string.play), playIntent(m))
         }
         val answers = if (fitsNotification(ask, slots = MAX_ACTIONS - listOfNotNull(play).size)) answers(m) else emptyList()
-        if (ask.isQuestion) {
-            builder.setOngoing(false)
-            val buttons = listOfNotNull(play) + answers.ifEmpty { listOf(action(null, app.local.getString(if (ask.confirm) R.string.review else R.string.answer), card(m))) }
-            // Android orders the buttons by the language of the phone, which may run the other way than the message.
-            for (button in if (turned) buttons.reversed() else buttons) builder.addAction(button.build())
-        } else {
-            builder.setAutoCancel(true)
-            play?.let { builder.addAction(it.build()) }
-            ask.open?.let {
-                builder.addAction(action(R.drawable.ic_open, linkLabel(it), card(m, open = true)).build())
-                if (ask.images.size <= 1 && ask.audio.size <= 1 && !isLong(ask)) builder.setContentIntent(card(m, open = true))
-            }
+        val main = listOfNotNull(play) + when {
+            !ask.isQuestion -> emptyList()
+            else -> answers.ifEmpty { listOf(action(null, app.local.getString(if (ask.confirm) R.string.review else R.string.answer), card(m))) }
         }
+        val links = when {
+            ask.confirm -> emptyList()
+            ask.isQuestion -> ask.links
+            else -> ask.allLinks
+        }
+        val buttons = main + links.take(MAX_ACTIONS - main.size).mapIndexed { n, link -> action(R.drawable.ic_open, linkLabel(link), card(m, n)) }
+        // Android orders the buttons by the language of the phone, which may run the other way than the message.
+        for (button in if (turned) buttons.reversed() else buttons) builder.addAction(button.build())
+        if (ask.isQuestion) builder.setOngoing(false) else builder.setAutoCancel(true)
         return builder.build()
     }
 
@@ -195,16 +197,14 @@ class Notifier(private val app: App) {
     private fun action(icon: Int?, title: String, intent: PendingIntent) =
         Notification.Action.Builder(icon?.let { Icon.createWithResource(app, it) }, title, intent).setAuthenticationRequired(false)
 
-    private fun linkLabel(link: String) = when (Uri.parse(link).scheme?.lowercase()) {
-        "http", "https" -> app.local.getString(R.string.open_host, Uri.parse(link).host)
-        else -> app.local.getString(R.string.open)
-    }
+    private fun linkLabel(link: Link) = link.label ?: link.host?.let { app.local.getString(R.string.open_host, it) } ?: app.local.getString(R.string.open)
 
     // The data makes the intents of different messages and buttons different for Android.
     private fun data(m: Message, what: Any) = Uri.fromParts("blip-message", "${m.row}/$what", null)
 
-    private fun card(m: Message, open: Boolean = false): PendingIntent {
-        val intent = CardActivity.intent(app, m, open).setData(data(m, if (open) "open" else "card"))
+    /** Opens the card, or directly the link with the number [link]. */
+    private fun card(m: Message, link: Int? = null): PendingIntent {
+        val intent = CardActivity.intent(app, m, link).setData(data(m, if (link != null) "link$link" else "card"))
         return PendingIntent.getActivity(app, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
 

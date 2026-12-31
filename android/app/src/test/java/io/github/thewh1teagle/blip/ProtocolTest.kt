@@ -150,6 +150,33 @@ class ProtocolTest {
         )) assertFalse(bad, isSafeLink(bad))
     }
 
+    @Test fun `links win over open if all of them are right`() {
+        fun parsed(links: String) = ask("""{"kind":"ask","text":"x","open":"claude://chat/1","links":$links}""")
+        val good = parsed("""[{"url":"https://a.example/x","label":"דוח"},{"url":"HTTP://b.example:81"},{"url":"https://good.example@evil.example/","label":"good.example"}]""")
+        assertEquals(listOf("דוח", null, "good.example"), good.links.map { it.label })
+        assertEquals(listOf("a.example", "b.example", "evil.example"), good.links.map { it.host })
+        assertNull(good.open)
+        assertEquals(listOf("x".repeat(25), null, null), parsed("""[{"url":"https://a.example","label":"${"x".repeat(25)}"},{"url":"https://a.example","label":null},{"url":"https://a.example","label":" "}]""").links.map { it.label })
+
+        val fine = """{"url":"https://a.example"}"""
+        val bad = listOf("claude://chat/1", "javascript:alert(1)", "file:///a", "intent://x#Intent;end", "blip://pair#x", "https://", "https://a b", "a.example", "").map { """[$fine,{"url":"$it"}]""" } +
+            listOf("x".repeat(26), "a\\nb", "a\\u0000b", "a\\u2028b", "a\u202Eb", "a\u2066b", "\u200Fa", "a\u061Cb").map { """[$fine,{"url":"https://a.example","label":"$it"}]""" } +
+            listOf("[]", "[$fine,$fine,$fine,$fine]", "[$fine,null]", "[$fine,7]", """[{"label":"a"}]""", """[{"url":7}]""", """[{"url":"https://a.example","label":7}]""", "7", "null", "{}", "\"https://a.example\"")
+        for (links in bad) {
+            assertTrue(links, parsed(links).links.isEmpty())
+            assertEquals(links, "claude://chat/1", parsed(links).open)
+        }
+    }
+
+    @Test fun `a message of an older computer keeps its single link`() {
+        val old = ask("""{"kind":"ask","text":"x","open":"claude://chat/1","ts":1}""")
+        assertTrue(old.links.isEmpty())
+        assertEquals("claude://chat/1", old.allLinks.single().url)
+        assertNull(old.allLinks.single().host)
+        assertEquals("a.example", ask("""{"kind":"ask","text":"x","open":"https://a.example/b"}""").allLinks.single().host)
+        assertTrue(ask("""{"kind":"ask","text":"x"}""").allLinks.isEmpty())
+    }
+
     private fun link(relay: String = "https://relay.example", ecdh: String = hostPublic, name: String = "laptop", v: Int = 1): String {
         val json = JSONObject().put("v", v).put("relay", relay).put("room", room).put("key", Protocol.b64(key)).put("ecdh", ecdh).put("name", name)
         return Protocol.b64(json.toString().toByteArray())

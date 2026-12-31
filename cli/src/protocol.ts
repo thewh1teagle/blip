@@ -19,6 +19,12 @@ export interface FileRef {
   blob: string;
   type: string;
 }
+export interface Link {
+  url: string; // http or https
+  label?: string;
+}
+export const MAX_LINKS = 3;
+export const MAX_LABEL = 25;
 /** What happened. The phone decides how that sounds. */
 export const SOUNDS = ["done", "failed", "question"] as const;
 export type Sound = (typeof SOUNDS)[number];
@@ -32,6 +38,8 @@ export interface Ask {
   reply?: boolean;
   images?: FileRef[];
   audio?: FileRef[];
+  links?: Link[];
+  /** The first of `links`, for apps before 0.1.7. */
   open?: string;
   urgent?: boolean;
   confirm?: boolean;
