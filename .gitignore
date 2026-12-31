@@ -1,0 +1,16 @@
+node_modules/
+dist/
+build/
+.gradle/
+.kotlin/
+.idea/
+.wrangler/
+.dev.vars
+.env*
+local.properties
+*.jks
+*.keystore
+*.apk
+*.aab
+keystore.properties
+.DS_Store
