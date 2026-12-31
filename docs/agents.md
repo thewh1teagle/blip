@@ -2,8 +2,6 @@
 
 Every command is safe to run again, never waits for keyboard input, and prints one JSON line with `--json`.
 
-If the download in step 2 does not exist, there is no release yet. Tell the person, and stop.
-
 ## Steps
 
 1. Check that `node --version` is 22.19 or later. 22.18 is enough if the person already has a Blip relay. If it is older, ask before you change their Node installation.

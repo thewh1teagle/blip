@@ -2,7 +2,7 @@
 
 > Blip lets an agent or a script send a question to a person's Android phone and wait for the answer. It is one command, `blip`. Messages are end-to-end encrypted and do not use Google push.
 
-Status: in development. There is no release yet, so do not try to install it.
+Status: beta. To set it up for a person, follow the setup steps for agents below.
 
 ## Use
 

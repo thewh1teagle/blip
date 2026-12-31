@@ -13,7 +13,7 @@
 <a href="https://thewh1teagle.github.io/blip/"><img src="docs/hero.webp" alt="A command asks &quot;Deploy to production?&quot;, and the question appears on a phone with the buttons Yes, No and Other" width="100%"></a>
 
 > [!NOTE]
-> Blip is in development. The steps below will work with the first release.
+> Blip is in beta. So far it is tested on one phone, with Android 17, and battery use is not measured yet.
 
 ## Get started
 
@@ -52,7 +52,7 @@ A question waits for you and prints the answer:
 {"choice":"yes","text":""}
 ```
 
-No answer means no. `--confirm` shows the full command and needs your fingerprint. All options are in the [command reference](cli/README.md).
+No answer means no. `--confirm` shows the full command and needs your fingerprint. Other questions can be answered from the lock screen. All options are in the [command reference](cli/README.md).
 
 ## How it works
 
