@@ -40,11 +40,11 @@ If the output of another command has its own `next`, follow that first. If `ok` 
 
 ## What the person does
 
-1. Approves the relay, and logs in to Cloudflare if needed.
+1. Approves the relay, and logs in to Cloudflare if needed. If they have no relay and do not want one, stop: Blip cannot work without it.
 2. Scans the QR code with the phone camera. `blip pair --json` opens the picture and returns its path in `qr`. You may also show it to this person in this private chat.
 3. Taps **Get the app** on the page and installs it. Android asks to allow installs from the browser, and Play Protect may show a warning, because Blip is not from the Play Store. Tell the person this before they start, and let them decide.
 4. Returns to the page, taps **Open Blip** and follows the steps in the app.
-5. Locks the phone and answers the test question.
+5. Finishes the steps in the app and locks the phone. Wait until they say so, then run `blip test`, and they answer the question.
 6. Tells you that the question appeared on their own phone. Ask for this. An answer alone does not prove it, because a stranger could have scanned the code first.
 
 ## Rules
