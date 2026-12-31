@@ -42,6 +42,7 @@ blip setup
 ```bash
 blip "Backup finished"
 blip "The build failed" --sound failed
+blip "The report is ready" --open "Report=https://example.com/report" --open "Costs=https://example.com/costs"
 blip "Deploy to production?" --choices "yes,no,other"
 blip "Which voice is better?" --audio a.wav --audio b.wav --choices "first,second"
 blip "terraform destroy" --confirm
