@@ -15,7 +15,7 @@ The command waits and prints one line of JSON, for example `{"choice":"yes","tex
 - `--reply`: a free answer
 - `--image FILE`, `--audio FILE`: shown and played on the phone
 - `--open URL`: a link to open on the phone, for example to this session
-- `--urgent`: passes quiet hours
+- `--urgent`: can get through Do Not Disturb, if the person allowed that once in the Android settings. Other messages follow Do Not Disturb
 - `--confirm`: shows the full command and needs a fingerprint
 - `--timeout SECONDS`: how long to wait
 
