@@ -93,6 +93,7 @@ class Notifier(private val app: App) {
         }
         if (done != null) {
             builder.setContentText(done).setStyle(Notification.BigTextStyle().bigText("$done\n${ask.shown}")).setAutoCancel(true)
+            if (turned) builder.turn(title, done, "$done\n${ask.shown}", rtl)
             if (m.status == Status.Answered && (m.delivery == Delivery.Sent || m.delivery == Delivery.Delivered)) builder.setTimeoutAfter(6_000)
             return builder.build()
         }
@@ -106,11 +107,7 @@ class Notifier(private val app: App) {
             if (image != null) Notification.BigPictureStyle().bigPicture(image).setSummaryText(ask.shown) else Notification.BigTextStyle().bigText(ask.shown),
         )
         if (image != null) builder.setLargeIcon(image)
-        if (turned && image == null) {
-            builder.setStyle(Notification.DecoratedCustomViewStyle())
-                .setCustomContentView(turnedText(R.layout.notification_text, title, ask.shown.replace('\n', ' '), rtl))
-                .setCustomBigContentView(turnedText(R.layout.notification_text_big, title, ask.shown, rtl))
-        }
+        if (turned && image == null) builder.turn(title, ask.shown.replace('\n', ' '), ask.shown, rtl)
 
         val play = ask.audio.singleOrNull()?.takeIf { app.store.file(m.room, it).exists() }?.let { ref ->
             val playing = app.player.playing.value == ref.blob
@@ -134,9 +131,14 @@ class Notifier(private val app: App) {
     }
 
     /** Android puts all text on the side where the language of the phone starts. Only an own layout can put it on the other side. */
+    private fun Notification.Builder.turn(title: String, line: String, text: String, rtl: Boolean) =
+        setStyle(Notification.DecoratedCustomViewStyle())
+            .setCustomContentView(turnedText(R.layout.notification_text, title, line, rtl))
+            .setCustomBigContentView(turnedText(R.layout.notification_text_big, title, text, rtl))
+
     private fun turnedText(layout: Int, title: String, text: String, rtl: Boolean) = RemoteViews(app.packageName, layout).apply {
-        for ((id, value) in listOf(R.id.title to (if (rtl) "\u200F" else "\u200E") + title, R.id.text to text)) {
-            setTextViewText(id, value)
+        for ((id, value) in listOf(R.id.title to title, R.id.text to text)) {
+            setTextViewText(id, (if (rtl) "\u200F" else "\u200E") + value)
             setInt(id, "setGravity", if (rtl) Gravity.RIGHT else Gravity.LEFT)
         }
     }
