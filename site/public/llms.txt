@@ -23,5 +23,6 @@ Send a notification only when you finished, failed or need a decision.
 
 ## Links
 
-- [Source and setup](https://github.com/thewh1teagle/blip): start with the README
+- [Setup steps for agents](https://github.com/thewh1teagle/blip/blob/main/docs/agents.md)
+- [Source](https://github.com/thewh1teagle/blip)
 - [Protocol](https://github.com/thewh1teagle/blip/blob/main/docs/protocol.md): pairing, encryption and signed answers
