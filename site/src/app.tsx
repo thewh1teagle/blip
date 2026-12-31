@@ -1,4 +1,5 @@
 import { LazyMotion, MotionConfig, domAnimation } from "motion/react";
+import { Agents } from "./agents";
 import { CopyPrompt } from "./copy";
 import { Demo } from "./demo";
 import { RELEASED, REPO } from "./facts";
@@ -16,7 +17,7 @@ export function App() {
     <LazyMotion features={domAnimation} strict>
       <MotionConfig reducedMotion="user">
         <div className="mx-auto max-w-300 px-5 sm:px-8">
-          <header className="flex h-20 items-center justify-between">
+          <header className="flex h-14 lg:h-20 items-center justify-between">
             <a href="./" className="flex items-center gap-2 text-xl font-semibold tracking-tight">
               <Mark className="h-6" /> Blip
             </a>
@@ -24,16 +25,16 @@ export function App() {
           </header>
 
           <main>
-            <section className="grid items-end gap-x-12 gap-y-8 pt-12 pb-12 sm:pt-20 lg:grid-cols-[1.35fr_1fr] lg:pb-16">
-              <h1 className="text-[clamp(2.75rem,7.2vw,5.5rem)] leading-[.98] font-semibold tracking-[-.045em] text-balance">Let your agents ask you.</h1>
-              <div>
-                <p className="max-w-[34ch] text-lg leading-relaxed text-soft sm:text-xl sm:leading-relaxed">A question lands on your Android phone. You tap an answer, and the work goes on.</p>
-                <div className="mt-7"><CopyPrompt /></div>
-                {!RELEASED && <p className="mt-3 text-sm text-soft">Coming soon. The prompt will work with the first release.</p>}
+            <section className="grid gap-x-16 gap-y-5 pt-2 lg:h-[calc(100svh-6.5rem)] lg:max-h-215 lg:min-h-140 lg:grid-cols-[1fr_1.05fr] lg:pt-0">
+              <div className="self-center">
+                <h1 className="text-[clamp(2.5rem,5.4vw,4.4rem)] leading-[.98] font-semibold tracking-[-.045em] text-balance">Let your agents ask you.</h1>
+                <p className="mt-3 max-w-[34ch] text-[1.05rem] leading-snug text-soft sm:text-xl sm:leading-relaxed lg:mt-6">A question lands on your Android phone. You tap an answer, and the work goes on.</p>
+                <p className="mt-5 mb-2.5 text-sm font-medium lg:mt-10">Paste this to your agent{!RELEASED && <span className="font-normal text-soft">, once the first release is out</span>}</p>
+                <CopyPrompt />
+                <div className="mt-4 lg:mt-5"><Agents /></div>
               </div>
+              <Demo />
             </section>
-
-            <Demo />
 
             <section className="grid gap-x-12 gap-y-10 py-20 sm:py-28 md:grid-cols-3">
               {FACTS.map(([title, text]) => (
