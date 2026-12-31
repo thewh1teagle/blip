@@ -76,3 +76,17 @@ test("refuses unsafe arguments before running anything", async () => {
     assert.equal(calls.length, 0);
   }
 });
+
+test("on an old Node, asks before anything changes", async () => {
+  const version = Object.getOwnPropertyDescriptor(process.versions, "node")!;
+  Object.defineProperty(process.versions, "node", { ...version, value: "22.18.0" });
+  try {
+    const { report, calls, next } = await deploy(["--yes"], {});
+    assert.equal(report.status, "old_node");
+    assert.equal(next?.ask_first, true);
+    assert.match(String(next?.tell), /22\.18\.0/);
+    assert.equal(calls.length, 0);
+  } finally {
+    Object.defineProperty(process.versions, "node", version);
+  }
+});

@@ -69,7 +69,18 @@ interface Flags {
 
 export async function deployRelay(o: DeployOptions, run: Wrangler = wrangler, waitMs = 90_000): Promise<Report> {
   const problem = nodeProblem();
-  if (problem) return fail("old_node", problem);
+  if (problem) {
+    return fail("old_node", `${problem}. After a yes, update Node the way this computer installs it. With a version manager such as nvm, install blip again under the new Node`, {
+      next: {
+        step: "node",
+        who: "person",
+        ask_first: true,
+        command: "blip relay deploy --json",
+        tell: `Creating the relay needs Node 22.19 or newer; you have ${process.versions.node}. May I update Node?`,
+        if_no: "blip relay --relay <URL> --json",
+      },
+    });
+  }
 
   let flags: Flags;
   try {
