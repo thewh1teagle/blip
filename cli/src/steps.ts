@@ -58,8 +58,10 @@ export function nextStep(dir: string): Next | null {
     return {
       step: "relay",
       who: "person",
-      command: "blip relay --relay <URL> --json",
-      tell: "Which blip relay should I use? I need its address, for example https://relay.example.com",
+      ask_first: true,
+      command: "blip relay deploy --json",
+      tell: "Blip needs a small relay that passes encrypted messages to your phone. May I set one up in your own Cloudflare account? The free plan is enough, and I will show you the account before anything is created. If you already have a Blip relay, give me its address instead.",
+      if_no: "blip relay --relay <URL> --json",
     };
   }
   if (waiting) {

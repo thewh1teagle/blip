@@ -42,6 +42,7 @@ In a terminal, `blip setup` guides you. For agents, every step is a command that
 |---|---|
 | `blip setup` | what is done, and the next step |
 | `blip relay --relay URL` | checks and saves the relay. `BLIP_RELAY` works too |
+| `blip relay deploy` | puts a relay on your own Cloudflare account, only with `--yes`. Without it, says what would happen |
 | `blip pair` | returns at once with `qr`, the path of a picture, and tries to open it |
 | `blip pair --wait --timeout 540` | waits for the phone, then deletes the picture |
 | `blip test` | sends a test question |

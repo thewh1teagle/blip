@@ -20,7 +20,7 @@ const HELP = `Usage:
 Setup. Each command can run again, and prints one JSON line with --json:
   blip setup                      What is done and what comes next. In a terminal it guides you
   blip relay [--relay URL]        Set and check the relay (or set BLIP_RELAY)
-  blip relay deploy               Not implemented yet
+  blip relay deploy               Put a relay on your own Cloudflare account
   blip pair [--replace] [--timeout S]   Show a QR code for the phone, valid for S seconds (900)
   blip pair --wait [--timeout S]  Wait until the phone has scanned it (540)
   blip test [--timeout S]         Send a test question to the phone (100)

@@ -41,7 +41,7 @@ export async function guide(term: Terminal, o: GuideOptions): Promise<number> {
   const confirm = async (question: string) => isYes(await term.prompt(`${question} [y/N] `));
 
   while (nextStep(dir)?.step === "relay") {
-    const url = (await term.prompt("Address of your blip relay: ")).trim();
+    const url = (await term.prompt("Address of your blip relay (to create one, press Enter and run: blip relay deploy): ")).trim();
     if (!url) return EXIT.failed;
     try {
       term.print((await relayStep({ url, dir })).message);
