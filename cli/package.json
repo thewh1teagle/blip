@@ -1,6 +1,6 @@
 {
   "name": "blip-notify",
-  "version": "0.1.2",
+  "version": "0.1.5",
   "description": "Interactive notifications from agents and scripts to your Android phone, without Google push",
   "type": "module",
   "bin": {
