@@ -47,6 +47,9 @@ export function loadConfig(dir = configDir()): Config {
 /** The config for sending real messages. */
 export function loadReady(dir = configDir()): Config {
   const config = loadConfig(dir);
+  if (config.test === "answered") {
+    throw new SetupError("the test was answered, but nobody has said that it was on their own phone. Ask the person, and only after a yes run: blip test --seen");
+  }
   if (config.test !== "seen") throw new SetupError("the setup is not finished. Run: blip setup");
   return config;
 }
