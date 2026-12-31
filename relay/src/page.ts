@@ -13,7 +13,7 @@ a{display:block;padding:.9rem;margin:.75rem 0;border-radius:.75rem;text-align:ce
 </style>
 <h1>Pair with Blip</h1>
 <p>Install the app, then come back here and open it, or scan the same code from inside the app.</p>
-${link}<a id="open" href="#">Open Blip</a>
+${link && "<p>Android may ask you to allow installs from your browser, and Play Protect may show a warning, because Blip is not from the Play Store.</p>\n"}${link}<a id="open" href="#">Open Blip</a>
 <p id="none" hidden>Scan the code on your computer again.</p>
 <script>
 if(location.hash){sessionStorage.pair=location.hash;history.replaceState(null,"",location.pathname)}
