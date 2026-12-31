@@ -17,7 +17,7 @@ export interface Next {
   tell: string;
   /** Run the command only after the person has said yes to `tell`. */
   ask_first?: boolean;
-  /** What to run if the person says no. */
+  /** What to run, or to do, if the person says no. */
   if_no?: string;
 }
 
@@ -55,13 +55,24 @@ export function nextStep(dir: string): Next | null {
   const wait = `blip pair --wait --timeout ${PAIR_WAIT_S} --json`;
   if (waiting?.found) return { step: "pair", who: "agent", command: wait, tell: "The phone was found. I am finishing the pairing." };
   if (!relay && !config) {
+    const old = nodeProblem();
+    if (old) {
+      return {
+        step: "relay",
+        who: "person",
+        ask_first: true,
+        command: "blip relay --relay <URL> --json",
+        tell: "Do you already have a Blip relay? If so, give me its address.",
+        if_no: "blip relay deploy --json", // explains which Node it needs, and asks before an update
+      };
+    }
     return {
       step: "relay",
       who: "person",
       ask_first: true,
       command: "blip relay deploy --json",
       tell: "Blip needs a small relay that passes encrypted messages to your phone. May I set one up in your own Cloudflare account? The free plan is enough, and I will show you the account before anything is created. If you already have a Blip relay, give me its address instead.",
-      if_no: "blip relay --relay <URL> --json",
+      if_no: "blip relay --relay <URL> --json", // without any relay Blip cannot work; docs/agents.md says to stop then,
     };
   }
   if (waiting) {
@@ -70,7 +81,7 @@ export function nextStep(dir: string): Next | null {
       step: "pair",
       who: "person",
       command: wait,
-      tell: `Scan the QR code with your Android phone. It leads to the Blip app and pairs it. Do not share the picture: whoever scans it first is paired.${where}`,
+      tell: `Scan the QR code with the camera of your Android phone, and keep the page open. Tap "Get the app" and install it. Android asks whether the browser may install apps: allow it, and go on if it warns that it does not know the app. Then go back to the page, tap "Open Blip", then "Connect", and follow the app to the end. Do not share the picture: whoever scans it first is paired.${where}`,
     };
   }
   if (!config || (relay && relay !== config.relay)) {
@@ -79,7 +90,7 @@ export function nextStep(dir: string): Next | null {
   }
   const phone = printable(config.phone.name);
   if (!config.test) {
-    return { step: "test", who: "person", command: "blip test --json", tell: `I am sending a test question to "${phone}". Please answer it with yes on your phone.` };
+    return { step: "test", who: "person", ask_first: true, command: "blip test --json", tell: `Please finish the steps in the Blip app on "${phone}", then lock the phone and tell me. I will send a test question: answer it with yes on the phone.` };
   }
   if (config.test === "answered") {
     return {
