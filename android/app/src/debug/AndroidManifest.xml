@@ -1,0 +1,8 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- For a relay on the developer's computer. The release build refuses http. -->
+    <application android:usesCleartextTraffic="true" tools:replace="android:usesCleartextTraffic">
+        <!-- Only adb holds DUMP. -->
+        <receiver android:name=".TestSource" android:exported="true" android:permission="android.permission.DUMP" />
+    </application>
+</manifest>

@@ -1,0 +1,230 @@
+package io.github.thewh1teagle.blip
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.RemoteInput
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.graphics.drawable.Icon
+import android.net.Uri
+
+/**
+ * Shows messages as notifications. The rules:
+ * - A notification has buttons only if it also shows everything that is being asked. Otherwise its one button opens the card.
+ * - `confirm` never has buttons here.
+ * - Every button needs an unlocked phone, and a locked one shows the text only if the user lets it show private content.
+ */
+class Notifier(private val app: App) {
+    private val manager = app.getSystemService(NotificationManager::class.java)
+
+    init { createChannels() }
+
+    /** Again after a change of the language: that renames them. */
+    fun createChannels() {
+        fun channel(id: String, name: Int, importance: Int) = NotificationChannel(id, app.local.getString(name), importance)
+        manager.createNotificationChannels(
+            listOf(
+                channel(MESSAGES, R.string.channel_messages, NotificationManager.IMPORTANCE_HIGH),
+                channel(URGENT, R.string.channel_urgent, NotificationManager.IMPORTANCE_HIGH),
+                channel(SERVICE, R.string.channel_service, NotificationManager.IMPORTANCE_MIN).apply { setShowBadge(false) },
+            ),
+        )
+        manager.deleteNotificationChannel("silent") // of version 0.1.0
+    }
+
+    /**
+     * Whether urgent messages get through Do Not Disturb. The person allows that on Android's page of the channel: an app could
+     * do it itself only with access to the whole Do Not Disturb policy.
+     */
+    val urgentPassesDnd get() = manager.getNotificationChannel(URGENT)?.canBypassDnd() == true
+
+    /** A new message. Do Not Disturb decides about its sound. */
+    fun show(m: Message) = manager.notify(TAG_MESSAGE, m.row, build(m))
+
+    /** Shows it again if it is gone, for example after a reboot. A message without a question is not worth that. */
+    fun restore(m: Message) {
+        if (m.status == Status.Open && !isShown(m)) show(m)
+    }
+
+    /** New content for a notification that is still there. */
+    fun refresh(m: Message) {
+        if (isShown(m)) show(m)
+    }
+
+    /** The message was answered, cancelled or is too late. A message without a question just goes away. */
+    fun update(m: Message) = if (m.ask.isQuestion) refresh(m) else remove(m)
+
+    fun remove(m: Message) = manager.cancel(TAG_MESSAGE, m.row)
+
+    private fun isShown(m: Message) = manager.activeNotifications.any { it.tag == TAG_MESSAGE && it.id == m.row }
+
+    private fun build(m: Message): Notification {
+        val ask = m.ask
+        val channel = if (ask.urgent) URGENT else MESSAGES
+        val title = ask.sender ?: m.computer
+        val builder = Notification.Builder(app, channel)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setColor(app.getColor(R.color.brand))
+            .setContentTitle(title)
+            .setContentText(ask.text)
+            .setSubText(m.computer.takeIf { it != title })
+            .setWhen(m.received).setShowWhen(true)
+            .setOnlyAlertOnce(true)
+            .setLocalOnly(true) // a watch could answer while the phone is locked
+            .setAllowSystemGeneratedContextualActions(false)
+            .setCategory(if (ask.isQuestion) Notification.CATEGORY_MESSAGE else Notification.CATEGORY_STATUS)
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
+            .setContentIntent(card(m))
+
+        val done = when (m.status) {
+            Status.Open, Status.Info -> null
+            Status.Answered -> app.local.getString(answerState(m.delivery), m.answer)
+            Status.Expired -> app.local.getString(R.string.expired)
+            Status.Cancelled -> app.local.getString(R.string.cancelled)
+        }
+        if (done != null) {
+            builder.setContentText(done).setStyle(Notification.BigTextStyle().bigText("$done\n${ask.text}")).setAutoCancel(true)
+            if (m.status == Status.Answered && (m.delivery == Delivery.Sent || m.delivery == Delivery.Delivered)) builder.setTimeoutAfter(6_000)
+            return builder.build()
+        }
+
+        builder.setPublicVersion(
+            Notification.Builder(app, channel).setSmallIcon(R.drawable.ic_notification).setColor(app.getColor(R.color.brand))
+                .setContentTitle(m.computer).setContentText(app.local.getString(if (ask.isQuestion) R.string.hidden_question else R.string.hidden_message)).build(),
+        )
+        val image = ask.images.singleOrNull()?.let { decodeImage(app.store.file(m.room, it), 1024) }
+        builder.setStyle(
+            if (image != null) Notification.BigPictureStyle().bigPicture(image).setSummaryText(ask.text) else Notification.BigTextStyle().bigText(ask.text),
+        )
+        if (image != null) builder.setLargeIcon(image)
+
+        val play = ask.audio.singleOrNull()?.takeIf { app.store.file(m.room, it).exists() }?.let { ref ->
+            val playing = app.player.playing.value == ref.blob
+            action(if (playing) R.drawable.ic_stop else R.drawable.ic_play, app.local.getString(if (playing) R.string.stop else R.string.play), playIntent(m))
+        }
+        val answers = if (fitsNotification(ask, slots = MAX_ACTIONS - listOfNotNull(play).size)) answers(m) else emptyList()
+        if (ask.isQuestion) {
+            builder.setOngoing(false)
+            play?.let { builder.addAction(it.build()) }
+            answers.ifEmpty { listOf(action(null, app.local.getString(if (ask.confirm) R.string.review else R.string.answer), card(m))) }
+                .forEach { builder.addAction(it.build()) }
+        } else {
+            builder.setAutoCancel(true)
+            play?.let { builder.addAction(it.build()) }
+            ask.open?.let {
+                builder.addAction(action(R.drawable.ic_open, linkLabel(it), card(m, open = true)).build())
+                if (ask.images.size <= 1 && ask.audio.size <= 1 && !isLong(ask)) builder.setContentIntent(card(m, open = true))
+            }
+        }
+        return builder.build()
+    }
+
+    private fun answers(m: Message): List<Notification.Action.Builder> {
+        val choices = m.ask.buttons.map { choice -> action(null, choice, answerIntent(m, m.ask.choices.indexOf(choice))) }
+        if (!m.ask.free) return choices
+        val label = app.local.getString(if (m.ask.choices.isEmpty()) R.string.reply else R.string.other)
+        val input = RemoteInput.Builder(KEY_TEXT).setLabel(app.local.getString(R.string.reply_hint)).build()
+        return choices + action(null, label, answerIntent(m, FREE)).addRemoteInput(input).setAllowGeneratedReplies(false)
+    }
+
+    private fun action(icon: Int?, title: String, intent: PendingIntent) =
+        Notification.Action.Builder(icon?.let { Icon.createWithResource(app, it) }, title, intent).setAuthenticationRequired(true)
+
+    private fun linkLabel(link: String) = when (Uri.parse(link).scheme?.lowercase()) {
+        "http", "https" -> app.local.getString(R.string.open_host, Uri.parse(link).host)
+        else -> app.local.getString(R.string.open)
+    }
+
+    // The data makes the intents of different messages and buttons different for Android.
+    private fun data(m: Message, what: Any) = Uri.fromParts("blip-message", "${m.row}/$what", null)
+
+    private fun card(m: Message, open: Boolean = false): PendingIntent {
+        val intent = CardActivity.intent(app, m, open).setData(data(m, if (open) "open" else "card"))
+        return PendingIntent.getActivity(app, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    }
+
+    private fun answerIntent(m: Message, choice: Int): PendingIntent {
+        val intent = Intent(app, AnswerReceiver::class.java).setData(data(m, choice))
+            .putExtra(LinkService.EXTRA_ROOM, m.room).putExtra(LinkService.EXTRA_ID, m.id).putExtra(EXTRA_CHOICE, choice)
+            .addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
+        // Android writes the typed text into the intent, so that one has to be mutable. It names our receiver explicitly.
+        val mutable = if (choice == FREE) PendingIntent.FLAG_MUTABLE else PendingIntent.FLAG_IMMUTABLE
+        return PendingIntent.getBroadcast(app, 0, intent, mutable or PendingIntent.FLAG_UPDATE_CURRENT)
+    }
+
+    private fun playIntent(m: Message): PendingIntent {
+        val intent = Intent(app, LinkService::class.java).setAction(LinkService.ACTION_PLAY).setData(data(m, "play"))
+            .putExtra(LinkService.EXTRA_ROOM, m.room).putExtra(LinkService.EXTRA_ID, m.id)
+        return PendingIntent.getForegroundService(app, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    }
+
+    // The permanent notification of the service
+
+    fun service(states: Collection<LinkState>): Notification {
+        val text = when {
+            states.isNotEmpty() && states.all { it == LinkState.Connected } -> R.string.service_connected
+            states.any { it == LinkState.Refused || it == LinkState.Replaced || it == LinkState.Outdated } -> R.string.service_problem
+            states.isNotEmpty() && states.all { it == LinkState.Offline } -> R.string.service_offline
+            else -> R.string.service_connecting
+        }
+        val open = PendingIntent.getActivity(app, 0, Intent(app, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+        return Notification.Builder(app, SERVICE).setSmallIcon(R.drawable.ic_notification).setContentTitle(app.local.getString(text))
+            .setContentIntent(open).setOngoing(true).setShowWhen(false).setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_DEFERRED).build()
+    }
+
+    fun updateService(states: Collection<LinkState>) = manager.notify(SERVICE_ID, service(states))
+
+    companion object {
+        const val SERVICE_ID = 1
+        const val KEY_TEXT = "text"
+        const val EXTRA_CHOICE = "choice"
+        const val FREE = -1
+        private const val TAG_MESSAGE = "message"
+        private const val MESSAGES = "messages"
+        const val URGENT = "urgent"
+        private const val SERVICE = "service"
+        private const val MAX_ACTIONS = 3 // Android shows no more
+
+        /** An expanded notification cuts a longer text, and next to an image there is only one line. */
+        private fun isLong(ask: Ask) = ask.text.length > (if (ask.images.isEmpty()) 350 else 60) || ask.text.count { it == '\n' } > (if (ask.images.isEmpty()) 7 else 0)
+
+        fun fitsNotification(ask: Ask, slots: Int) = !ask.confirm && !ask.multi && ask.images.size <= 1 && ask.audio.size <= 1 && !isLong(ask) &&
+            ask.buttons.size + (if (ask.free) 1 else 0) <= slots && ask.buttons.all { it.length <= 25 }
+
+        fun answerState(delivery: Delivery) = when (delivery) {
+            Delivery.Waiting -> R.string.answer_waiting
+            Delivery.Sent, Delivery.Delivered -> R.string.answer_sent
+            Delivery.Failed -> R.string.answer_failed
+        }
+    }
+}
+
+/** The buttons of a notification. */
+class AnswerReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val app = context.app
+        val message = app.store.message(intent.getStringExtra(LinkService.EXTRA_ROOM) ?: return, intent.getStringExtra(LinkService.EXTRA_ID) ?: return) ?: return
+        val choice = intent.getIntExtra(Notifier.EXTRA_CHOICE, Int.MIN_VALUE)
+        val reply = if (choice == Notifier.FREE) {
+            val text = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(Notifier.KEY_TEXT)?.toString()?.trim()
+            if (text.isNullOrEmpty()) return app.notifier.refresh(message) // nothing was said, so nothing is sent
+            message.ask.freeReply(text)
+        } else {
+            Reply(listOf(message.ask.choices.getOrNull(choice) ?: return))
+        }
+        if (message.ask.confirm) return // has no such buttons
+        val pending = goAsync()
+        app.engine.post {
+            guarded("an answer") {
+                if (!app.answer(message, reply)) {
+                    app.store.expire(System.currentTimeMillis())
+                    app.store.message(message.room, message.id)?.let { app.notifier.update(it) }
+                }
+            }
+            pending.finish()
+        }
+    }
+}
