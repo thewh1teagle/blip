@@ -7,24 +7,26 @@ const PORT = 18787;
 const LIVE = process.env.BLIP_RELAY; // test a deployed relay instead of a local one
 const BASE = LIVE ?? `http://127.0.0.1:${PORT}`;
 const state = mkdtempSync(join(tmpdir(), "blip-relay-"));
-let server: ReturnType<typeof start>;
+const LOG = join(state, "wrangler.log");
+let server: ReturnType<typeof start> | undefined;
 
 const start = () =>
   Bun.spawn(["bunx", "wrangler", "dev", "--port", `${PORT}`, "--persist-to", state], {
     cwd: join(import.meta.dir, ".."),
     env: { ...process.env, WRANGLER_SEND_METRICS: "false", CI: "1" },
-    stdout: "ignore",
-    stderr: "ignore",
+    stdout: Bun.file(LOG),
+    stderr: Bun.file(LOG),
   });
 async function up() {
   for (let i = 0; i < 150; i++) {
     if (await fetch(`${BASE}/v1/health`).then((r) => r.ok, () => false)) return;
+    if (server && server.exitCode !== null) break;
     await Bun.sleep(200);
   }
-  throw new Error("the relay did not start");
+  throw new Error(`the relay did not start\n${LIVE ? "" : await Bun.file(LOG).text()}`);
 }
 beforeAll(async () => { if (!LIVE) server = start(); await up(); }, 40_000);
-afterAll(async () => { if (LIVE) return; server.kill(); await server.exited; rmSync(state, { recursive: true, force: true }); });
+afterAll(async () => { server?.kill(); await server?.exited; rmSync(state, { recursive: true, force: true }); });
 
 const random = (n: number) => Buffer.from(crypto.getRandomValues(new Uint8Array(n))).toString("base64url");
 const pair = () => ({ room: random(16), token: random(32) });
@@ -163,8 +165,8 @@ test.skipIf(!!LIVE)("waiting messages survive a restart of the relay", async () 
   const p = pair(), host = await Client.open(p, "host");
   host.send(msg("restart-01"));
   await host.next("ok");
-  server.kill();
-  await server.exited;
+  server!.kill();
+  await server!.exited;
   server = start();
   await up();
   expect((await (await Client.open(p, "phone")).next("msg")).id).toBe("restart-01");
