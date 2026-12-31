@@ -1,10 +1,14 @@
 package io.github.thewh1teagle.blip.ui
 
-import androidx.activity.ComponentActivity
+import android.icu.text.DisplayContext
 import android.icu.text.RelativeDateTimeFormatter
 import android.icu.text.RelativeDateTimeFormatter.AbsoluteUnit
 import android.icu.text.RelativeDateTimeFormatter.Direction
 import android.icu.text.RelativeDateTimeFormatter.RelativeUnit
+import android.icu.text.RelativeDateTimeFormatter.Style
+import android.icu.util.ULocale
+import android.text.format.DateFormat
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -27,13 +31,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -46,17 +55,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.thewh1teagle.blip.App
 import io.github.thewh1teagle.blip.BuildConfig
 import io.github.thewh1teagle.blip.CardActivity
+import io.github.thewh1teagle.blip.Delivery
 import io.github.thewh1teagle.blip.LinkState
 import io.github.thewh1teagle.blip.LocalNetwork
 import io.github.thewh1teagle.blip.Message
@@ -66,6 +80,7 @@ import io.github.thewh1teagle.blip.R
 import io.github.thewh1teagle.blip.Sound
 import io.github.thewh1teagle.blip.Status
 import io.github.thewh1teagle.blip.app
+import io.github.thewh1teagle.blip.choiceLabel
 import io.github.thewh1teagle.blip.shown
 import io.github.thewh1teagle.blip.update.Step
 import io.github.thewh1teagle.blip.update.UpdateState
@@ -73,8 +88,23 @@ import io.github.thewh1teagle.blip.update.Updater
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Date
 
-private const val SHORT = 6
+/** How many finished messages the main screen shows. The rest is in the sheet. */
+private const val SHORT = 2
+
+// Rows that can be tapped reach a little further out than the text, so that their ripple does not cut it off.
+private val EDGE = 8.dp
+private val INSET = 12.dp
+private val inset = Modifier.padding(horizontal = INSET)
+
+/** A row that reacts to a tap over its whole width. */
+@Composable
+private fun Modifier.tappable(onClick: () -> Unit) = fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).then(inset)
 
 @Composable
 fun Home(activity: ComponentActivity, content: Content, states: Map<String, LinkState>, resumed: Int, onAdd: () -> Unit) {
@@ -89,10 +119,10 @@ fun Home(activity: ComponentActivity, content: Content, states: Map<String, Link
     Box(Modifier.fillMaxSize(), Alignment.TopCenter) {
         LazyColumn(
             Modifier.widthIn(max = 640.dp).fillMaxSize(),
-            contentPadding = PaddingValues(20.dp, insets.calculateTopPadding() + 16.dp, 20.dp, insets.calculateBottomPadding() + 32.dp),
+            contentPadding = PaddingValues(EDGE, insets.calculateTopPadding() + 16.dp, EDGE, insets.calculateBottomPadding() + 32.dp),
         ) {
             item {
-                Row(Modifier.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(inset.padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Logo(44.dp)
                     Text(stringResource(R.string.app_name), Modifier.padding(start = 14.dp), style = MaterialTheme.typography.headlineMedium)
                 }
@@ -109,32 +139,39 @@ fun Home(activity: ComponentActivity, content: Content, states: Map<String, Link
                 }
                 if (content.messages.isEmpty()) Empty()
             }
-            items(if (all) old else old.take(SHORT), { it.row }) { Past(it) }
-            if (!all && old.size > SHORT) item { QuietButton(stringResource(R.string.show_more), Modifier.fillMaxWidth()) { all = true } }
+            items(old.take(SHORT), { it.row }) { Recent(it) }
+            if (old.size > SHORT) item {
+                Row(Modifier.tappable { all = true }, Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                    Text(stringResource(R.string.all_messages), style = MaterialTheme.typography.titleSmall)
+                    Chevron()
+                }
+            }
             item { Heading(stringResource(R.string.computers)) }
             items(content.pairings, { it.room }) { Computer(app, it, states[it.room] ?: LinkState.Offline) }
             item {
                 Spacer(Modifier.height(4.dp))
-                ChoiceButton(stringResource(R.string.add_computer), onClick = onAdd)
+                ChoiceButton(stringResource(R.string.add_computer), inset, onClick = onAdd)
                 Sounds(app)
+                Spacer(Modifier.height(16.dp))
                 Urgent(app, resumed)
                 Language(activity)
                 Updates(app, updates)
             }
         }
     }
+    if (all && old.size > SHORT) AllMessages(old) { all = false }
 }
 
 @Composable
 private fun Heading(text: String, action: @Composable () -> Unit = {}) = Row(
-    Modifier.fillMaxWidth().padding(top = 24.dp).height(48.dp), Arrangement.SpaceBetween, Alignment.CenterVertically,
+    Modifier.padding(start = INSET, top = 16.dp).fillMaxWidth().height(48.dp), Arrangement.SpaceBetween, Alignment.CenterVertically,
 ) {
     Text(text, style = MaterialTheme.typography.titleMedium)
     action()
 }
 
 @Composable
-private fun Empty() = Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium).padding(20.dp)) {
+private fun Empty() = Column(inset.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium).padding(20.dp)) {
     Text(stringResource(R.string.nothing_yet), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     Spacer(Modifier.height(10.dp))
     SelectionContainer { Text("blip \"Lunch?\" --choices yes,no", style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace)) }
@@ -144,10 +181,10 @@ private fun Empty() = Column(Modifier.fillMaxWidth().background(MaterialTheme.co
 private fun OpenQuestion(m: Message) {
     val context = LocalContext.current
     Column(
-        Modifier.padding(bottom = 10.dp).fillMaxWidth().clip(MaterialTheme.shapes.large).background(Yellow)
-            .clickable { context.startActivity(CardActivity.intent(context, m)) }.padding(20.dp),
+        inset.padding(bottom = 10.dp).fillMaxWidth().clip(MaterialTheme.shapes.large).background(Yellow)
+            .clickable(role = Role.Button) { context.startActivity(CardActivity.intent(context, m)) }.padding(20.dp),
     ) {
-        Text("${m.ask.sender ?: m.computer} · ${ago(m)}", style = MaterialTheme.typography.bodySmall, color = Ink.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Origin(m, ago(m), Ink.copy(alpha = 0.75f))
         Spacer(Modifier.height(4.dp))
         Text(m.ask.shown, style = MaterialTheme.typography.titleMedium, color = Ink, maxLines = 4, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(14.dp))
@@ -159,22 +196,98 @@ private fun OpenQuestion(m: Message) {
 }
 
 @Composable
-private fun Past(m: Message) {
+private fun Chevron() = Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+
+/** Who sent it, when, and how it ended. Separate texts, because a name and a time in different scripts would change places in one. */
+@Composable
+private fun Origin(m: Message, time: String, color: Color, outcome: String? = null) = Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+    val style = MaterialTheme.typography.bodySmall
+    Text(m.ask.sender ?: m.computer, Modifier.weight(1f, fill = false), color, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Text("·", color = color, style = style)
+    Text(time, color = color, style = style, maxLines = 1)
+    if (outcome != null) {
+        Text("·", color = color, style = style)
+        Outcome(m, outcome, Modifier.weight(1f, fill = false))
+    }
+}
+
+@Composable
+private fun Outcome(m: Message, text: String, modifier: Modifier = Modifier) = Text(
+    text, modifier, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+    color = when {
+        m.status != Status.Answered -> MaterialTheme.colorScheme.onSurfaceVariant
+        m.delivery == Delivery.Failed -> MaterialTheme.colorScheme.error
+        else -> MaterialTheme.colorScheme.onSurface
+    },
+)
+
+/** How a question ended, in a word or two. The card says it in full. */
+@Composable
+private fun outcome(m: Message): String? = when (m.status) {
+    Status.Info, Status.Open -> null
+    Status.Expired -> stringResource(R.string.expired_short)
+    Status.Cancelled -> stringResource(R.string.cancelled_short)
+    Status.Answered -> if (m.delivery == Delivery.Failed) stringResource(R.string.late_short) else LocalContext.current.choiceLabel(m.answer ?: "").line()
+}
+
+private fun String.line() = replace('\n', ' ')
+
+/** A finished message on the main screen: one line. The box keeps a text of the other direction at the start of the row. */
+@Composable
+private fun Recent(m: Message) {
     val context = LocalContext.current
-    Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { context.startActivity(CardActivity.intent(context, m)) }.padding(vertical = 10.dp)) {
-        Text("${m.ask.sender ?: m.computer} · ${ago(m)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(m.ask.shown, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        if (m.status != Status.Info) Text(
-            statusText(m), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            color = if (m.status == Status.Answered) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    Row(Modifier.tappable { context.startActivity(CardActivity.intent(context, m)) }, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) { Text(m.ask.shown.line(), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        outcome(m)?.let { Outcome(m, it, Modifier.widthIn(max = 96.dp)) }
+        Text(ago(m, Style.SHORT), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+    }
+}
+
+/** Every finished message, by day. Back, a swipe or a tap beside it closes the sheet. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AllMessages(messages: List<Message>, onClose: () -> Unit) = ModalBottomSheet(
+    onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.background,
+) {
+    val context = LocalContext.current
+    val today = LocalDate.now()
+    val days = remember(messages, today) { messages.groupBy { Instant.ofEpochMilli(it.received).atZone(ZoneId.systemDefault()).toLocalDate() } }
+    val clock = remember { DateFormat.getTimeFormat(context) }
+    Text(stringResource(R.string.all_messages), Modifier.padding(horizontal = EDGE + INSET).padding(bottom = 8.dp).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(EDGE, 0.dp, EDGE, 24.dp)) {
+        for ((day, ofDay) in days) {
+            stickyHeader(day.toEpochDay()) {
+                Text(
+                    dayName(day, today), Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).then(inset).padding(top = 14.dp, bottom = 6.dp).semantics { heading() },
+                    style = MaterialTheme.typography.titleSmall.copy(textAlign = TextAlign.Start), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            items(ofDay, { "m-${it.row}" }) { m ->
+                Column(Modifier.tappable { context.startActivity(CardActivity.intent(context, m)) }.padding(vertical = 10.dp), Arrangement.spacedBy(2.dp)) {
+                    Text(m.ask.shown, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Origin(m, clock.format(Date(m.received)), MaterialTheme.colorScheme.onSurfaceVariant, outcome(m))
+                }
+            }
+        }
+    }
+}
+
+/** Today, yesterday, or the date, in the language of the app. */
+@Composable
+private fun dayName(day: LocalDate, today: LocalDate): String {
+    val locale = LocalConfiguration.current.locales[0]
+    val relative = RelativeDateTimeFormatter.getInstance(ULocale.forLocale(locale), null, Style.LONG, DisplayContext.CAPITALIZATION_NONE)
+    return when (day) {
+        today -> relative.format(Direction.THIS, AbsoluteUnit.DAY).replaceFirstChar { it.titlecase(locale) }
+        today.minusDays(1) -> relative.format(Direction.LAST, AbsoluteUnit.DAY).replaceFirstChar { it.titlecase(locale) }
+        else -> DateFormat.getBestDateTimePattern(locale, if (day.year == today.year) "EEEEdMMMM" else "dMMMMyyyy").let { DateTimeFormatter.ofPattern(it, locale).format(day) }
     }
 }
 
 /** In the language of the app, which may not be that of the phone. */
 @Composable
-private fun ago(m: Message): String {
-    val format = RelativeDateTimeFormatter.getInstance(LocalConfiguration.current.locales[0])
+private fun ago(m: Message, style: Style = Style.LONG): String {
+    val format = RelativeDateTimeFormatter.getInstance(ULocale.forLocale(LocalConfiguration.current.locales[0]), null, style, DisplayContext.CAPITALIZATION_NONE)
     val minutes = (System.currentTimeMillis() - m.received) / 60_000
     val (count, unit) = when {
         minutes < 1 -> return format.format(Direction.PLAIN, AbsoluteUnit.NOW)
@@ -188,8 +301,19 @@ private fun ago(m: Message): String {
 @Composable
 private fun Computer(app: App, pairing: Pairing, state: LinkState) {
     val scope = rememberCoroutineScope()
+    var open by remember { mutableStateOf(false) }
     var asking by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    val text = stringResource(
+        when (state) {
+            LinkState.Connected -> R.string.state_connected
+            LinkState.Connecting -> R.string.state_connecting
+            LinkState.Offline -> R.string.state_offline
+            LinkState.Refused -> R.string.state_refused
+            LinkState.Replaced -> R.string.state_replaced
+            LinkState.Outdated -> R.string.state_outdated
+        },
+    )
+    Row(Modifier.tappable { open = true }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier.size(12.dp).background(
                 when (state) {
@@ -201,23 +325,29 @@ private fun Computer(app: App, pairing: Pairing, state: LinkState) {
                 CircleShape,
             ),
         )
-        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+        Column(Modifier.weight(1f).padding(start = 14.dp)) {
             Text(pairing.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val text = when (state) {
-                LinkState.Connected -> R.string.state_connected
-                LinkState.Connecting -> R.string.state_connecting
-                LinkState.Offline -> R.string.state_offline
-                LinkState.Refused -> R.string.state_refused
-                LinkState.Replaced -> R.string.state_replaced
-                LinkState.Outdated -> R.string.state_outdated
-            }
-            Text(stringResource(text), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (state == LinkState.Replaced) QuietButton(stringResource(R.string.reconnect)) {
-            scope.launch(Dispatchers.IO) { app.store.setReplaced(pairing.room, false); app.engine.sync() }
-        }
-        QuietButton(stringResource(R.string.unpair)) { asking = true }
+        Chevron()
     }
+    if (open) AlertDialog(
+        { open = false },
+        {
+            if (state == LinkState.Replaced) QuietButton(stringResource(R.string.reconnect)) {
+                open = false
+                scope.launch(Dispatchers.IO) { app.store.setReplaced(pairing.room, false); app.engine.sync() }
+            } else QuietButton(stringResource(R.string.close)) { open = false }
+        },
+        dismissButton = { QuietButton(stringResource(R.string.unpair)) { open = false; asking = true } },
+        title = { Text(pairing.name, style = MaterialTheme.typography.titleLarge) },
+        text = {
+            Column {
+                Text(text, style = MaterialTheme.typography.bodyMedium)
+                Text("${stringResource(R.string.relay)}: ${pairing.relay.substringAfter("://")}", style = MaterialTheme.typography.bodyMedium)
+            }
+        },
+    )
     if (asking) AlertDialog(
         { asking = false },
         { QuietButton(stringResource(R.string.unpair)) { asking = false; scope.launch(Dispatchers.IO) { app.unpair(pairing.room) } } },
@@ -236,7 +366,7 @@ private fun Sounds(app: App) {
         val change = { openChannelSettings(context, Notifier.channelId(sound)) }
         Row(
             Modifier.weight(1f).clip(MaterialTheme.shapes.small).clickable(onClickLabel = stringResource(R.string.play), role = Role.Button) { if (!app.notifier.play(sound)) change() }
-                .heightIn(min = 48.dp),
+                .heightIn(min = 48.dp).then(inset),
             Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
         ) {
             Icon(painterResource(R.drawable.ic_play), null, Modifier.size(22.dp))
@@ -246,42 +376,38 @@ private fun Sounds(app: App) {
     }
 }
 
+/** A setting: its name, and what it is now at the other end. */
+@Composable
+private fun Setting(title: String, modifier: Modifier, value: @Composable () -> Unit) = Row(modifier.heightIn(min = 56.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+    Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium.copy(textAlign = TextAlign.Start))
+    value()
+}
+
+@Composable
+private fun Value(text: String) = Text(text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
 @Composable
 private fun Urgent(app: App, resumed: Int) {
     val context = LocalContext.current
     val on = remember(resumed) { app.notifier.urgentPassesDnd }
-    Row(
-        Modifier.padding(top = 24.dp).fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(role = Role.Button) { openChannelSettings(context, Notifier.URGENT) }.padding(vertical = 12.dp),
-        Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
-    ) {
-        Text(stringResource(R.string.urgent_dnd), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-        Text(stringResource(if (on) R.string.on else R.string.off), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Setting(stringResource(R.string.urgent_dnd), Modifier.tappable { openChannelSettings(context, Notifier.URGENT) }) {
+        Value(stringResource(if (on) R.string.on else R.string.off))
+        Chevron()
     }
 }
 
 @Composable
-private fun <T> Choice(title: String, options: List<Pair<T, String>>, chosen: T, onPick: (T) -> Unit) {
-    Heading(title)
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-        for ((value, label) in options) Text(
-            label,
-            Modifier.clip(CircleShape).background(if (value == chosen) Yellow else MaterialTheme.colorScheme.surfaceVariant)
-                .selectable(value == chosen, role = Role.RadioButton) { if (value != chosen) onPick(value) }.padding(20.dp, 12.dp),
-            style = MaterialTheme.typography.titleSmall, color = if (value == chosen) Ink else MaterialTheme.colorScheme.onSurface,
-        )
-    }
-}
-
-@Composable
-private fun Language(activity: ComponentActivity) {
-    Heading(stringResource(R.string.app_language))
-    LanguageMenu(activity)
+private fun Language(activity: ComponentActivity) = LanguageMenu(activity, Modifier.fillMaxWidth()) { name, open ->
+    Setting(stringResource(R.string.app_language), Modifier.tappable(open)) { Value("$name  ▾") }
 }
 
 @Composable
 private fun Updates(app: App, u: UpdateState) {
     val context = LocalContext.current
-    Choice(stringResource(R.string.updates), listOf(true to stringResource(R.string.on), false to stringResource(R.string.off)), u.on == true && u.allowed) { setUpdates(context, it) }
+    val on = u.on == true && u.allowed
+    Setting(stringResource(R.string.updates), Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).toggleable(on, role = Role.Switch) { setUpdates(context, it) }.then(inset)) {
+        Switch(on, null, colors = SwitchDefaults.colors(checkedTrackColor = Yellow, checkedThumbColor = Ink))
+    }
     val news = u.on == true && u.step != Step.Current
     val text = when {
         !news -> stringResource(R.string.version, BuildConfig.VERSION_NAME)
@@ -289,22 +415,30 @@ private fun Updates(app: App, u: UpdateState) {
         u.step == Step.Installing -> stringResource(R.string.update_installing, u.version)
         else -> stringResource(R.string.update_tap, u.version)
     }
-    Text(
-        text, Modifier.padding(top = 8.dp).clickable(news && u.step != Step.Downloading, role = Role.Button) { update(app, u) }.padding(vertical = 10.dp),
-        style = MaterialTheme.typography.bodyMedium, color = if (news) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    val act = news && u.step != Step.Downloading && u.step != Step.Installing
+    Row(if (act) Modifier.tappable { update(app, u) } else inset.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = if (news) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
 
 private fun update(app: App, u: UpdateState) = Updater.get(app).run { if (u.step == Step.Ready) install() else look(anyNetwork = true) }
 
 @Composable
-private fun UpdateReady(app: App, u: UpdateState, waiting: Boolean) = Row(
-    Modifier.padding(top = 12.dp).fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium).padding(16.dp, 6.dp, 6.dp, 6.dp).heightIn(min = 48.dp),
-    verticalAlignment = Alignment.CenterVertically,
-) {
+private fun UpdateReady(app: App, u: UpdateState, waiting: Boolean) {
     val text = if (u.step == Step.Installing) R.string.update_installing else if (waiting) R.string.update_waits else R.string.update_ready
-    Text(stringResource(text, u.version), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-    if (u.step == Step.Ready && !waiting) QuietButton(stringResource(R.string.update_now)) { update(app, u) }
+    val act = { update(app, u) }.takeIf { u.step == Step.Ready && !waiting }
+    Banner(stringResource(text, u.version), MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurface, stringResource(R.string.update_now), act)
+}
+
+/** A line that wants something. A tap anywhere on it does that. */
+@Composable
+private fun Banner(text: String, color: Color, onColor: Color, action: String, onClick: (() -> Unit)?) = Row(
+    inset.padding(top = 12.dp).fillMaxWidth().clip(MaterialTheme.shapes.medium).background(color).clickable(onClick != null, role = Role.Button) { onClick?.invoke() }
+        .heightIn(min = 56.dp).padding(16.dp, 10.dp),
+    Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
+) {
+    Text(text, Modifier.weight(1f), color = onColor, style = MaterialTheme.typography.bodyMedium)
+    if (onClick != null) Text(action, color = onColor, style = MaterialTheme.typography.labelLarge)
 }
 
 @Composable
@@ -324,10 +458,5 @@ private fun Warnings(app: App, pairings: List<Pairing>, resumed: Int) {
 }
 
 @Composable
-private fun Warning(text: String, onFix: () -> Unit) = Row(
-    Modifier.padding(top = 12.dp).fillMaxWidth().background(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.shapes.medium).padding(16.dp, 6.dp, 6.dp, 6.dp),
-    verticalAlignment = Alignment.CenterVertically,
-) {
-    Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
-    QuietButton(stringResource(R.string.fix), onClick = onFix)
-}
+private fun Warning(text: String, onFix: () -> Unit) =
+    Banner(text, MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer, stringResource(R.string.fix), onFix)

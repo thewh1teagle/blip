@@ -48,7 +48,10 @@
     <string name="recent">Recent</string>
     <string name="nothing_yet">Nothing yet. Try this on your computer:</string>
     <string name="clear">Clear</string>
-    <string name="show_more">Show more</string>
+    <string name="all_messages">All messages</string>
+    <string name="expired_short">Expired</string>
+    <string name="cancelled_short">Withdrawn</string>
+    <string name="late_short">Too late</string>
     <string name="computers">Computers</string>
     <string name="add_computer">Connect another computer</string>
     <string name="state_connected">Connected</string>

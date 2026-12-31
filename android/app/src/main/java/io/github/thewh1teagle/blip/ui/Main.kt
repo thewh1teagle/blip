@@ -116,7 +116,7 @@ fun Main(activity: ComponentActivity, resumed: Int) = Surface(Modifier.fillMaxSi
     var connecting by rememberSaveable { mutableStateOf<String?>(null) } // the room that is being paired
     var ready by remember { mutableStateOf(app.prefs.ready) }
     val content by produceState<Content?>(null, revision) {
-        value = withContext(Dispatchers.IO) { Content(app.store.pairings(), app.store.recent(100)) }
+        value = withContext(Dispatchers.IO) { Content(app.store.pairings(), app.store.recent(500)) }
     }
     val now = content ?: return@Surface
     val current = now.pairings.find { it.room == connecting } ?: now.pairings.find { !it.complete }.takeIf { !ready }

@@ -44,7 +44,10 @@
     <string name="recent">الأخيرة</string>
     <string name="nothing_yet">لا شيء بعد. جرِّب هذا على الكمبيوتر:</string>
     <string name="clear">محو</string>
-    <string name="show_more">عرض المزيد</string>
+    <string name="all_messages">كل الرسائل</string>
+    <string name="expired_short">انتهت المهلة</string>
+    <string name="cancelled_short">سُحب</string>
+    <string name="late_short">فات الأوان</string>
     <string name="computers">أجهزة الكمبيوتر</string>
     <string name="add_computer">توصيل كمبيوتر آخر</string>
     <string name="state_connected">متصل</string>

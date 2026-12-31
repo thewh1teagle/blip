@@ -44,7 +44,10 @@
     <string name="recent">Недавние</string>
     <string name="nothing_yet">Пока ничего нет. Попробуйте на компьютере:</string>
     <string name="clear">Очистить</string>
-    <string name="show_more">Показать ещё</string>
+    <string name="all_messages">Все сообщения</string>
+    <string name="expired_short">Истёк</string>
+    <string name="cancelled_short">Отозван</string>
+    <string name="late_short">Слишком поздно</string>
     <string name="computers">Компьютеры</string>
     <string name="add_computer">Подключить ещё компьютер</string>
     <string name="state_connected">Подключено</string>

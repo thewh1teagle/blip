@@ -44,7 +44,10 @@
     <string name="recent">אחרונות</string>
     <string name="nothing_yet">אין עדיין הודעות. אפשר לנסות במחשב:</string>
     <string name="clear">ניקוי</string>
-    <string name="show_more">עוד</string>
+    <string name="all_messages">כל ההודעות</string>
+    <string name="expired_short">פג תוקף</string>
+    <string name="cancelled_short">בוטלה</string>
+    <string name="late_short">מאוחר מדי</string>
     <string name="computers">מחשבים</string>
     <string name="add_computer">חיבור מחשב נוסף</string>
     <string name="state_connected">מחובר</string>

@@ -44,7 +44,10 @@
     <string name="recent">Zuletzt</string>
     <string name="nothing_yet">Noch nichts. Probier das auf deinem Computer:</string>
     <string name="clear">Leeren</string>
-    <string name="show_more">Mehr anzeigen</string>
+    <string name="all_messages">Alle Nachrichten</string>
+    <string name="expired_short">Abgelaufen</string>
+    <string name="cancelled_short">Zurückgezogen</string>
+    <string name="late_short">Zu spät</string>
     <string name="computers">Computer</string>
     <string name="add_computer">Weiteren Computer verbinden</string>
     <string name="state_connected">Verbunden</string>

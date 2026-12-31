@@ -43,7 +43,10 @@
     <string name="recent">Récents</string>
     <string name="nothing_yet">Rien pour l\'instant. Essayez ceci sur votre ordinateur :</string>
     <string name="clear">Effacer</string>
-    <string name="show_more">Afficher plus</string>
+    <string name="all_messages">Tous les messages</string>
+    <string name="expired_short">Expirée</string>
+    <string name="cancelled_short">Retirée</string>
+    <string name="late_short">Trop tard</string>
     <string name="computers">Ordinateurs</string>
     <string name="add_computer">Connecter un autre ordinateur</string>
     <string name="state_connected">Connecté</string>

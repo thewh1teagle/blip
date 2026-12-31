@@ -16,12 +16,15 @@ import io.github.thewh1teagle.blip.LANGUAGES
 import io.github.thewh1teagle.blip.app
 import io.github.thewh1teagle.blip.languageNow
 
-/** A button with the name of the current language. It opens a list of all of them, each in its own language. */
+/** A button with the name of the current language, or [button]. It opens a list of all of them, each in its own language. */
 @Composable
-fun LanguageMenu(activity: ComponentActivity, modifier: Modifier = Modifier) = Box(modifier) {
+fun LanguageMenu(
+    activity: ComponentActivity, modifier: Modifier = Modifier,
+    button: @Composable (name: String, open: () -> Unit) -> Unit = { name, open -> QuietButton("$name  ▾", onClick = open) },
+) = Box(modifier) {
     var open by remember { mutableStateOf(false) }
     val now = remember { activity.languageNow() }
-    QuietButton(LANGUAGES.getValue(now) + "  ▾") { open = true }
+    button(LANGUAGES.getValue(now)) { open = true }
     DropdownMenu(open, { open = false }) {
         for ((code, name) in LANGUAGES) DropdownMenuItem({ Text(if (code == now) "$name  ✓" else name, style = MaterialTheme.typography.bodyLarge) }, {
             open = false
