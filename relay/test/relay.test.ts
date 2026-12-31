@@ -114,6 +114,23 @@ test("a wrong token, a missing token and a bad room are refused", async () => {
   expect((await fetch(`${BASE}/v1/ws?room=${p.room}&role=spy`, { headers: auth(p) })).status).toBe(400);
 });
 
+test("a new token replaces the pairing token, and only the host can set it", async () => {
+  const p = pair(), next = { ...p, token: random(32) }, host = await Client.open(p, "host"), phone = await Client.open(p, "phone");
+  const hash = new Bun.CryptoHasher("sha256").update(next.token).digest("hex");
+  phone.send({ t: "rekey", id: "rekey-0001", hash });
+  expect((await phone.next("err")).code).toBe("not_host");
+  host.send(msg("before-0001"));
+  host.send({ t: "rekey", id: "rekey-0002", hash });
+  await host.next("ok");
+  expect((await host.next("ok")).id).toBe("rekey-0002");
+  for (let i = 0; i < 100 && !phone.closed; i++) await Bun.sleep(20);
+  expect(phone.closed).toBe(4001);
+  const url = `${BASE}/v1/blob/${p.room}/file-0001`;
+  expect((await fetch(url, { headers: auth(p) })).status).toBe(403);
+  expect((await fetch(url, { headers: auth(next) })).status).toBe(404);
+  expect((await (await Client.open(next, "phone")).next("msg")).id).toBe("before-0001");
+});
+
 test("rooms do not see each other", async () => {
   const a = pair(), b = pair(), host = await Client.open(a, "host"), stranger = await Client.open(b, "phone");
   host.send(msg("private-01"));

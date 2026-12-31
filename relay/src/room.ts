@@ -10,6 +10,7 @@ const MAX_AGE = 7 * DAY;
 const MAX_BLOB = 10 * 1024 * 1024;
 const MAX_BLOBS = 50 * 1024 * 1024; // all files of a room
 const CHUNK = 1024 * 1024; // a SQLite row holds at most 2 MB
+const HASH = /^[0-9a-f]{64}$/;
 const ID = /^[A-Za-z0-9_-]{8,64}$/;
 
 const other = (role: Role): Role => (role === "host" ? "phone" : "host");
@@ -42,7 +43,7 @@ export class Room extends DurableObject<Env> {
 
   /** The first token a room sees becomes its token. Only a hash of it is kept. */
   private async allowed(request: Request): Promise<boolean> {
-    const token = new TextEncoder().encode(request.headers.get("Authorization") ?? "");
+    const token = new TextEncoder().encode((request.headers.get("Authorization") ?? "").slice("Bearer ".length));
     const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", token));
     const hex = [...hash].map((b) => b.toString(16).padStart(2, "0")).join("");
     const known = this.sql.exec<{ hash: string }>("SELECT hash FROM auth").toArray()[0];
@@ -68,7 +69,7 @@ export class Room extends DurableObject<Env> {
 
   async webSocketMessage(ws: WebSocket, data: string | ArrayBuffer): Promise<void> {
     const role = ws.deserializeAttachment() as Role;
-    let m: { t?: unknown; id?: unknown; exp?: unknown; body?: unknown };
+    let m: { t?: unknown; id?: unknown; exp?: unknown; body?: unknown; hash?: unknown };
     try {
       if (typeof data !== "string") throw 0;
       m = JSON.parse(data);
@@ -83,6 +84,13 @@ export class Room extends DurableObject<Env> {
       return this.tell(other(role), { t: "delivered", id });
     }
     const fail = (code: string) => this.send(ws, { t: "err", id, code });
+    if (m.t === "rekey") {
+      if (role !== "host") return fail("not_host");
+      if (typeof m.hash !== "string" || !HASH.test(m.hash)) return fail("bad_frame");
+      this.sql.exec("UPDATE auth SET hash = ?", m.hash);
+      for (const s of this.ctx.getWebSockets()) if (s !== ws) s.close(4001, "rekeyed");
+      return this.send(ws, { t: "ok", id });
+    }
     if (m.t !== "msg" || typeof m.body !== "string" || typeof m.exp !== "number") return fail("bad_frame");
     if (m.body.length > MAX_BODY) return fail("too_big");
     const now = Date.now();
