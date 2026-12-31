@@ -10,7 +10,7 @@
 
 <br>
 
-<a href="https://thewh1teagle.github.io/blip/"><img src="docs/hero.png" alt="A command asks &quot;Deploy to production?&quot;, and the question appears on a phone with the buttons Yes, No and Other" width="100%"></a>
+<a href="https://thewh1teagle.github.io/blip/"><img src="docs/hero.webp" alt="A command asks &quot;Deploy to production?&quot;, and the question appears on a phone with the buttons Yes, No and Other" width="100%"></a>
 
 > [!NOTE]
 > Blip is in development. The steps below will work with the first release.
@@ -23,7 +23,7 @@ Paste this to your agent:
 Set up Blip for me: https://github.com/thewh1teagle/blip
 ```
 
-It installs the command, shows a QR code for your phone, and sends a test question. You need a phone with Android 12 or later, a Mac or Linux computer with Node 22.19 or later, and a free Cloudflare account.
+Your agent installs the command, shows a QR code for your phone, and sends a test question. You need a phone with Android 12 or later, a Mac or Linux computer with Node 22.19 or later, and a free Cloudflare account.
 
 <details>
 <summary>Set it up yourself</summary>
@@ -61,12 +61,3 @@ Your computer encrypts each message for your phone. A small relay on your own Cl
 ## For agents
 
 If somebody asked you to set up Blip, follow [docs/agents.md](docs/agents.md).
-
-## Repository
-
-| | |
-|---|---|
-| [`cli`](cli) | The `blip` command |
-| `android` | The Android app |
-| [`relay`](relay) | The relay, a Cloudflare Worker |
-| [`site`](site) | The website |
