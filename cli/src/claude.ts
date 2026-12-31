@@ -205,7 +205,7 @@ A question waits for \`--timeout\` seconds (default 300). Give the command more 
 | \`--confirm\` | shows the full text and needs a fingerprint. Use it for what cannot be undone |
 | \`--image FILE\`, \`--audio FILE\` | attach a file, up to 10 MB |
 | \`--open URL\` | link to open. \`session\` is this Claude Code session, if it has a link |
-| \`--urgent\` | gets attention when the phone is quiet. Rarely right |
+| \`--urgent\` | can get through Do Not Disturb, if the person allowed it. Rarely right |
 
 Use \`-\` as the text to read it from stdin.
 

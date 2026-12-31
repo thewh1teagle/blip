@@ -40,7 +40,7 @@ Options that wait for an answer:
 Other options:
   --image FILE, --audio FILE  Attach a file, up to 10 MB. Can be repeated
   --open URL                  Link to open. "session" links to the current Claude Code session
-  --urgent                    Get attention even when the phone is quiet
+  --urgent                    Can get through Do Not Disturb, if the person allowed it in the app
   --timeout SECONDS           How long to wait for an answer (default 300), or how long a
                               message without a question may wait for the phone (default 86400)
 
